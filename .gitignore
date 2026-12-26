@@ -9,5 +9,6 @@ pico-extras/
 !NEOJAM_exec_uf2/
 !NEOJAM_exec_uf2/*.uf2
 tests/host_test/harness
-tests/host_repro/ijexec_test
+tests/host_repro/ijexec*
+harness
 *.o
