@@ -111,7 +111,7 @@ cmake --build build
 | 項目 | 値 |
 |---|---|
 | BASIC | IchigoJam BASIC 1.6.1 (4K版、配列[0..357]、標準 `WS.LED`/`NEO.*`/`NEOSCROLL.*`/`NEO.BRIGHTNESS`/`RGB()`/`PCA9685.*`/`MCP.*`/`DISTANCE()`) |
-| `VER()` / `VER(1)` | 16130 / 8 (RP2040) |
+| `VER()` / `VER(1)` | 16131 / 8 (RP2040) |
 | クロック | 157.5MHz (NTSC 525ライン/60.0716Hz駆動、VREG 1.20V) |
 | 音声 | BEEP/PLAY単声 (PWM方形波) + 多声最大3声 (AY-3-8910互換PSGエミュ) |
 | 内部保存 | フラッシュ末尾に25本 (1本4096バイト) |
@@ -127,16 +127,15 @@ EXEC
 ```
 
 - **直接モード専用** (プログラム内に `10 EXEC` とは書けません)
-- 高速化対象: 変数/配列アクセス、四則演算・ビット演算・比較、`IF`/`FOR`/`NEXT`/`GOTO`/`GOSUB`/`RETURN`、`OUT`/`POKE`/`WAIT`/`LED`/`CLS`/`CLT`/`CLP`/`CLO`、`PEEK()`/`IN()`/`BTN()`/`RND()`/`ABS()`/`TICK()`/`USR()`/`SIN()`/`COS()`/`INKEY()`/`LET[expr],v1,v2,...`、`PRINT` (式/文字列/`CHR$()`)、`LET[expr],v1,v2,...` 連続配列代入
-- 未対応の文 (`LOCATE`、`PLAY`、`NEO.*`、拡張コマンドなど) は**自動的にインタプリタへ1文ずつ委任**されるため、ほとんどのプログラムがそのまま実行できます
-- 委任文内の文字列リテラル (`S="..."` 等) はLIST未使用領域にコピーされるため、`PEEK(S+n)` が `RUN` と同一になります
+- 高速化対象: 変数/配列アクセス (文字列リテラル代入 `S="ABC"` / `[i]="XYZ"` を含む)、四則演算・ビット演算・比較、`IF`/`FOR`/`NEXT`/`GOTO`/`GOSUB`/`RETURN` (行番号式・`@ラベル` 対応)、`OUT`/`POKE`/`WAIT`/`LED`/`LC x,y`/`ATTR`/`PWM`/`COPY`/`SCROLL`/`CLS`/`CLT`/`CLP`/`CLO`、`PEEK()`/`IN()`/`BTN()`/`RND()`/`ABS()`/`TICK()`/`USR()`/`SIN()`/`COS()`/`INKEY()`/`ANA()`/`VPEEK()`/`SCR()`/`POINT()`/`LEN()`/`FREE()`/`LINE()`/`FILE()`、`PRINT` (式/文字列/`CHR$()`/`DEC$()`/`HEX$()`/`BIN$()`)、`LET[n],v1,v2,...` 連続配列代入、`INPUT`/`BEEP`/`CONT`
+- 未対応の文 (`PLAY`、`DRAW`、`NEO.*`、拡張コマンドなど) は**自動的にインタプリタへ1文ずつ委任**されるため、ほとんどのプログラムがそのまま実行できます
+- 文字列リテラル代入は LIST 上のリテラルの仮想アドレスを代入するため、`PEEK(S+n)` の結果が `RUN` と同一になります (委任文内の文字列リテラルも LIST 未使用領域にコピーして同じアドレスを保ちます)
 - 委任実行された `RTN`/`RETURN` (コンパイル済みGOSUB内) は、そのサブルーチンの残りの文をスキップして復帰します
-- [IchigoJamプログラム集](https://comich.net/ichigojam/) の公開プログラムで検証済み (素数さがし/タイピング/迷路/ライフゲーム/15パズル等)。
-  `IF ... CONT` (ボタン待ちイディオム) を含むプログラムはEXECでは正しく待機できません (RUNを使用してください)
+- [IchigoJamプログラム集](https://comich.net/ichigojam/) の公開プログラムで検証済み (素数さがし/タイピング/迷路/ライフゲーム/15パズル等)
 - コンパイルエラー (存在しない行番号へのGOTO等) は行番号付きで表示されます
-- 実行中のESC (Break) / `STOP` はインタプリタと同じように動作し、`CONT`で再開できます
+- 実行中のESC (Break) / `STOP` はインタプリタと同じように動作し、`CONT`で再開できます (`IF BTN() CONT` のボタン待ちイディオムもネイティブ動作)
 - `FOR`の`TO`/`STEP`式はFOR実行時に1回だけ評価されます (インタプリタはNEXTごとに再評価。ループ中に変更される変数を`TO`に使う場合のみ挙動が異なります)
-- 詳細仕様とテスト: `tests/host_test/README_JA.md`、実装は `src/exec_compiler.h`
+- 詳細仕様: `docs/EXEC_SPEC_JA.md`、テスト: `tests/host_test/README_JA.md`、実装は `src/exec_compiler.h`
 
 ## 既知の注意点
 - **SDカードスロットは基板にありません**。SDカードモジュールをGP6/7/8/10/11に配線してください (詳細はMANUAL_JA.md §6.1)

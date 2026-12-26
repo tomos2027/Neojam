@@ -124,8 +124,8 @@ blx  r7
 | 47 | `IJLIB_FILE` | `FILE()` (常に 0) |
 | 48 | `IJLIB_LINE` | 現在行番号 |
 | 49 | `IJLIB_FREE` | LIST 空き容量 |
-| 50 | `IJLIB_I2CR` | `I2CR()` |
-| 51 | `IJLIB_I2CW` | `I2CW()` |
+| 50 | `IJLIB_I2CR` | `I2CR()` (未実装・番号予約) |
+| 51 | `IJLIB_I2CW` | `I2CW()` (未実装・番号予約) |
 | 52 | `IJLIB_STR` | `STR$(addr, len)` |
 | 53 | `IJLIB_DEC` | `DEC$(n)` |
 | 54 | `IJLIB_HEX` | `HEX$(n, m)` |
@@ -133,6 +133,9 @@ blx  r7
 | 56 | `IJLIB_PWM` | `IJB_pwm(a2, a1, a0)` |
 | 57 | `IJLIB_COPY` | メモリコピー |
 | 58 | `IJLIB_ANA` | `IJB_ana(a0)` |
+| 59 | `IJLIB_INPUT` | `ijc_input(a0=idx, a1=is_array)` — 入力待ちと数値代入 |
+| 60 | `IJLIB_CONT` | (未使用: `CONT` は自分の行コード先頭への分岐にコンパイルされる) |
+| 61 | `IJLIB_BEEP` | `psg_beep(a0=tone, a1=len)` |
 
 ---
 
@@ -154,17 +157,18 @@ blx  r7
 
 ### 5.1 委任される主なケース
 
-- 未対応の命令 (`RUN`, `CONT`, `LIST`, `INPUT`, `SAVE`, `LOAD`, `SWITCH`, `SLEEP`, 等)
-- 未対応の関数 (`POS`, `RND` 以外の特殊関数、`PAL`, `ATTR` 関数等)
-- 文字列リテラルを含む一部の複雑な文
+- 未対応の命令 (`LIST`, `CLV`, `SAVE`, `LOAD`, `SWITCH`, `SLEEP`, 等)
+- 未対応の関数 (`POS`, `ASC()`, `PAL()`, `ATTR()` 等の特殊関数)
+- 式の途中に文字列リテラルが出現する文 (`IF` 条件、`PRINT STR$(...)` 等。
+  `PRINT "..."` と代入の右辺 `S="ABC"` / `[i]="XYZ"` はネイティブ対応)
 - `LC` のカーソル指定第 3 引数など、特殊な構文
 
 ### 5.2 委任できない文
 
-以下は `RUN`/`CONT` 等、プログラムカウンタを書き換えて継続実行するため、
+以下はプログラムカウンタを書き換えて継続実行するため、
 `EXEC` 実行中に使うとコンパイルエラーになります。
 
-- `RUN`, `CONT`
+- `RUN`
 - プログラム内に `EXEC` を書くこと（再帰コンパイル防止）
 
 ---
@@ -203,11 +207,11 @@ command_exec()
 
 | 文 | 備考 |
 |---|---|
-| 変数代入 (`A=...`) | スカラー変数 |
-| 配列代入 (`[n]=...`) | 単一値および `LET[n],v1,v2,...` 連続代入 |
+| 変数代入 (`A=...`) | スカラー変数。文字列リテラル `A="ABC"` は LIST 上リテラルの仮想アドレスを代入 |
+| 配列代入 (`[n]=...`) | 単一値、`LET[n],v1,v2,...` 連続代入、文字列リテラル `[n]="XYZ"` |
 | `IF ...` | `IF expr THEN` / `IF expr GOTO` / `IF ... ELSE` |
 | `FOR ... NEXT` | ネステッド対応、STEP 対応 |
-| `GOTO` / `GOSUB` | 行番号リテラルは直接ジャンプ、式は `IJLIB_GOTOEXPR` |
+| `GOTO` / `GOSUB` | 行番号リテラル・`@ラベル` は直接ジャンプ、式は `IJLIB_GOTOEXPR` |
 | `RETURN` / `RTN` | コンパイル済み GOSUB からの復帰 |
 | `END` | 未返却 GOSUB 復帰先を巻き戻して終了 |
 | `STOP` | Break 状態へ移行 |
@@ -221,17 +225,68 @@ command_exec()
 | `COPY` | `COPY dst, src, len`（負値で逆方向） |
 | `SCROLL` | `SCROLL dir` |
 | `PRINT` / `?` | 数値、文字列リテラル、`CHR$()`、`DEC$()`、`HEX$()`、`BIN$()` |
+| `INPUT` | `{"prompt",}A` または `{"prompt",}[i]` |
+| `BEEP` | `BEEP` / `BEEP tone` / `BEEP tone,len` |
+| `CONT` | 自分の行のコンパイル済みコード先頭へ分岐 (現在行の再実行)。詳細は §7.2 |
 | `CLS` / `CLP` / `CLO` / `CLT` | 画面制御 |
 | `REM` / `'` / `ELSE` 単体 | コメント/スキップ |
 
 ### 7.1 未対応で委任される主な文
 
-- `INPUT`, `LIST`, `EDIT`, `NEW`, `RENUM`
+- `LIST`, `EDIT`, `NEW`, `RENUM`, `CLV`
 - `SAVE`, `LOAD`, `FILES`, `SDON/SDOFF`
 - `SLEEP`, `RESET`, `BPS`, `UART`, `KBD`, `DAC`
 - `VIDEO`, `COLOR`, `PAL`, `DRAW`, `PSET`, `LINE` 等の画面描画系
-- `PLAY`, `TEMPO`, `BEEP`, `SOUND`, `SRND` 等のサウンド系
+- `PLAY`, `TEMPO`, `SOUND`, `SRND` 等のサウンド系
 - `NEO.*`, `NEOSCROLL.*`, `WS.LED`, `IR.*`, `ENV.*`, `EJ.*`, `PCA.*`, `MCP.*`, `HC595.*`, `IOT.*` 等の拡張命令
+
+### 7.2 INPUT / BEEP / CONT の詳細
+
+#### BEEP
+
+```basic
+BEEP
+BEEP tone
+BEEP tone, len
+```
+
+- `tone` … 音程（省略時 `10`、783Hz 相当）、`len` … 長さ（1/60 秒単位、省略時 `3`）
+- 引数は式でも可（変数・演算結果を渡せる）。`ELSE` や `:` の直前に置いた場合は引数なしとして扱う
+- 発音は `psg_beep()` の直接呼び出し（ハード PWM 方形波モード、`docs/PSG_JA.md` 参照）
+
+#### INPUT
+
+```basic
+INPUT A
+INPUT "PROMPT", A
+INPUT [i]
+INPUT "PROMPT", [i]
+```
+
+- 変数（`A`-`Z`）または配列要素 `[i]` に数値を代入する
+- プロンプト（`"PROMPT"`）は省略可。省略時は `?` を表示、指定時は文字列をそのまま表示
+  （プロンプトの出力は生成コード側で行うため、行全体がネイティブ実行される）
+- 入力待ちはインタプリタと同一の `IJB_input()` を使用し、ESC キーによる中断（Break）もそのまま機能する
+- 入力行の解析はランタイム `ijc_input()` が直接行う: 先頭の空白をスキップし、
+  符号付き 10 進整数として読み取る（例: `-123`、末尾の無効文字は無視）。
+  **式や `#`16 進表記は評価されない**（インタプリタは入力行を式として評価するため、
+  `2+3` という入力は EXEC では `2` になる点に注意）
+- 文字列入力は未対応。代入先は数値変数 / 配列要素のみ
+
+#### CONT
+
+- コンパイル時に自分の行の `ijc_lines[].coff` をリテラルとして埋め込み、
+  実行時はそのアドレスへ `bx` で分岐する（**現在行の先頭から再実行**）
+- インタプリタの `command_cont` が `pcbreak` の行先頭へ戻すのと同じ発想。
+  `IF BTN() CONT` のボタン待ちイディオムもそのまま動作する
+  （委任されていた時代と異なり、コンパイルエラーにはならない）
+- C スタック上の GOSUB フレームは保持されるため、サブルーチン内で使っても
+  `RETURN`/`RTN` で復帰できる
+- 注意: `CONT` より前に置いた文も含めて行全体が再実行される。
+  `10 A=0:A=A+1:IF A<3 CONT` のような行は `A=0` からやり直すため無限ループになる
+  （初期化する行と `CONT` を含む行は分けること）
+- `STOP`/ESC Break 後にプロンプトで入力した `CONT` はインタプリタ側で処理される
+  （`pcbreak` 位置から再開。エラー停止後は再開不可 = インタプリタと同一仕様）
 
 ---
 
@@ -260,10 +315,9 @@ command_exec()
 
 ### 8.3 未対応で委任される主な式
 
-- 文字列リテラル、変数への文字列代入、文字列関数 (`ASC` 以外)
-- `@ラベル`
-- `POS`, `ANA` 以外のポート関数
-- `RND()` 以外の多くの組み込み関数 (`PAL()`, `ATTR()`, `DISTANCE()`, `RGB()`, 等)
+- 文字列リテラルを含む式（代入の右辺 `S="ABC"` / `[i]="XYZ"` と `PRINT "..."` は除く。
+  例: `IF` 条件中の文字列、`STR$()`, `ASC()` 等の文字列関数）
+- `POS`, `PAL()`, `ATTR()`, `DISTANCE()`, `RGB()` 等の未対応関数
 - `I2CR/I2CW` は未実装（ライブラリ番号は予約）
 
 ---
@@ -315,6 +369,9 @@ gcc -O1 -g -w -I../../src -I../../IchigoJam_BASIC harness.c -o harness
 ```
 
 生成コードをエミュレータで実行し、変数の最終値を検証する回帰テストです。
+74 テスト PASS（`BEEP`/`INPUT`/`CONT`/文字列リテラル代入/`COPY`/`LET[n],...` 等を含む）。
+メモリ配置は実機 `IchigoJam_BASIC/ram.h` の仮想アドレスマップ（#700 PCG〜#E00 LIST）に
+合わせてあり、`PEEK(S)` が文字列リテラルを読める点も実機と同一意味論で検証します。
 
 ### 10.3 デバッグ用マクロ
 
@@ -345,3 +402,4 @@ gcc -O1 -g -w -I../../src -I../../IchigoJam_BASIC harness.c -o harness
 | `src/main.c` | `command_exec()` 呼出元、メインループ |
 | `tests/host_repro/ijexec_test.c` | 実機経路ホスト再現テスト |
 | `tests/host_test/harness.c` | EXEC ホスト検証ハーネス |
+| `docs/PSG_JA.md` | BEEP の発音経路（ハード PWM 方形波）の詳細 |
