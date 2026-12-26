@@ -1,0 +1,3 @@
+10 K="ABC"
+20 ?CHR$(PEEK(K));
+30 GOTO 30

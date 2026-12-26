@@ -1,0 +1,2 @@
+10 CLS:?"TOP":LC 0,5:?"MID"
+20 GOTO 20
