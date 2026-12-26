@@ -13,7 +13,7 @@
 #define VMODE_IJTEXT 3
 #define PSG_TICK_PER_SEC 60
 #define VER_PLATFORM 0
-static uint8_t videomode;
+static uint8_t videomode = VMODE_IJTEXT; // 実機init.hと同じ初期モード (0=WIDETEXTだとvramがvram_wideへ切り替わりPOKE #9xxがダンプに反映されない)
 static inline void ntsc_set_color_palette(int n, int v) { (void)n; (void)v; }
 static inline void ntsc_set_color_rgb(int n, int r, int g, int b) { (void)n; (void)r; (void)g; (void)b; }
 static inline void ntsc_set_scroll(int n) { (void)n; }

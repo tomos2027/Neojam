@@ -32,6 +32,28 @@ gcc -O0 -g -w -std=gnu11 -funsigned-char -I ../.. -I platsrc -I ../../src \
 
 迷路のゲーム部は INKEY 入力待ちで回るため、キー入力なしでは終わらない (タイムアウト併用可)。
 
+## RUN/EXEC 画面比較 (入力待ちで終わらないゲームのデバッグ用)
+
+待ちループで止まるゲームでも途中経過の画面を取得できる環境変数を用意している。
+
+| 環境変数 | 意味 |
+|---|---|
+| `DUMP_AFTER=<秒>` | 指定秒後に SIGALRM で画面をダンプして終了 (RUN/EXEC 両方) |
+| `EMU_MAX_INSN=<n>` | 生成コードを n 命令で穏便に停止してダンプ (EXEC のみ) |
+| `SNAP=<n>` | WAIT 命令ごとに VRAM を stderr へダンプ (アニメーション比較用) |
+
+例 (IchigoTrek 等の RUN と EXEC の画面差分抽出):
+
+```sh
+DUMP_AFTER=5 ./ijexec_test RUN  progs/game.txt > run.txt  2>/dev/null
+DUMP_AFTER=5 ./ijexec_test EXEC progs/game.txt > exec.txt 2>/dev/null
+diff run.txt exec.txt
+```
+
+※ホストの `videomode` 初期値は実機と同じ `VMODE_IJTEXT` に固定してあり、
+`POKE #9xx` (VRAM直書き) も画面ダンプに反映される。`IJLIB_PUTSTRQ` も実機と同じ
+`put_chr` 経路 (画面+UART) で出力される。
+
 ## platsrc/ について
 
 フォークの main.c をホスト (x86-64 Linux) でビルドするためのプラットフォームスタブ群。

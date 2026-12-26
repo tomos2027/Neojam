@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
+#include <unistd.h>
 
 // main.cがincludeするscreen_extra.hを先に読む (ホストスタブ: NO_MEMCPY等の定義が先行必須)。
 // リポジトリのmain.cはフォーク本来の物 (screen_extra.hをincludeしない) なので、ここで前置きする。
@@ -126,8 +128,9 @@ static void do_lib() {
 		}
 		case IJLIB_PUTSTRQ: {
 			// a0=LIST上文字列の32bit切詰めアドレス → list相対で復元 (64bitホスト対応)
+			// 実機と同じ put_chr 経路で出力する (putchar直出しだと画面VRAMに反映されず比較できない)
 			const char* p = (const char*)list + (em_r[0] - (uint32_t)(uintptr_t)list);
-			while (*p && *p != '"') putchar(*p++);
+			while (*p && *p != '"') put_chr(*p++);
 			em_r[0] = 0;
 			break;
 		}
@@ -176,6 +179,15 @@ static void emu_run() {
 		if (++em_insn > 500000000L) {
 			fprintf(stderr, "EMU: instruction limit at %04x\n", em_pc_off);
 			exit(3);
+		}
+		{ // EMU_MAX_INSN: 指定命令数で生成コードを穏便に停止 (入力待ちループの途中画面を比較するため)
+			static long cap = -1;
+			if (cap < 0) cap = getenv("EMU_MAX_INSN") ? atol(getenv("EMU_MAX_INSN")) : 0;
+			if (cap && em_insn >= cap) {
+				fprintf(stderr, "[EMU] insn cap %ld reached at %04x -- graceful stop\n", cap, em_pc_off);
+				em_running = 0;
+				break;
+			}
 		}
 		uint32_t pc = em_pc_off;
 		if (em_insn > (getenv("INSFROM")?atoi(getenv("INSFROM")):35) && em_insn < (getenv("INSTO")?atoi(getenv("INSTO")):75)) {
@@ -417,6 +429,25 @@ static void emu_run() {
 // ドライバ: 実機の直接モードと同じ経路 (exec → basic_execute("EXEC"))
 //======================================================================
 
+static void dump_screen() {
+	// 画面全体をダンプ (比較用)
+	for (int y = 0; y < 24; y++) {
+		for (int x = 0; x < 32; x++) {
+			int c = screen_get(x, y);
+			putchar(c >= 32 && c < 127 ? c : (c == 1 ? '*' : '.'));
+		}
+		putchar('\n');
+	}
+}
+
+static void dump_screen_and_exit(int sig) {
+	(void)sig;
+	printf("=== DUMP_AFTER timer ===\n");
+	dump_screen();
+	fflush(stdout);
+	_exit(0);
+}
+
 int main(int argc, char** argv) {
 	setbuf(stdout, NULL);
 	setbuf(stderr, NULL);
@@ -461,9 +492,14 @@ int main(int argc, char** argv) {
 	{ // デバッグ: コンパイルのみ実行してエラー行を特定
 		int cerr = ijc_compile();
 		printf("=== ijc_compile -> err=%d errline=%d pos=%u nlines=%d\n", cerr, (int)ijc_errline, ijc_pos, ijc_nlines);
-		if (cerr) {
-			uint16_t idx = ijc_errline;
-			printf("    line %d: [%s]\n", list_getNumber(idx), list + idx + 3);
+		// hex dump of generated code
+		if (ijc_pos <= 64) {
+			printf("    code hex:");
+			for (uint32_t i = 0; i < ijc_pos; i++) {
+				if (i % 16 == 0) printf("\n    ");
+				printf(" %02x", ((uint8_t*)ijc_code)[i]);
+			}
+			printf("\n");
 		}
 	}
 	{ // 生成コード全体をダンプ (実機objdumpで逆アセンブルする)
@@ -496,17 +532,15 @@ int main(int argc, char** argv) {
 	printf("=== %s ===\n", cmd);
 	// 実機と同じ: タイプされた行はRAM_LINEBUFに入る (.rodata直渡しのトークン化差異を排除)
 	strcpy((char*)RAM_LINEBUF, cmd);
+	// INPUTのキー入力は platsrc/keyboard.h の key_getKey()=getchar() 経由で stdin から与える
+
+	// DUMP_AFTER=<秒>: 指定秒後に画面をダンプして終了 (RUNモードの入力待ちループ途中の比較用)
+	if (getenv("DUMP_AFTER")) {
+		signal(SIGALRM, dump_screen_and_exit);
+		alarm((unsigned)atoi(getenv("DUMP_AFTER")));
+	}
 	int res = basic_execute((char*)RAM_LINEBUF);
 	printf("=== EXEC done: res=%d err=%d A=%d ===\n", res, _g.err, var[0]);
-	{
-		// 画面全体をダンプ (比較用)
-		for (int y = 0; y < 24; y++) {
-			for (int x = 0; x < 32; x++) {
-				int c = screen_get(x, y);
-				putchar(c >= 32 && c < 127 ? c : (c == 1 ? '*' : '.'));
-			}
-			putchar('\n');
-		}
-	}
+	dump_screen();
 	return 0;
 }
