@@ -90,8 +90,11 @@
 #define IJLIB_HEX 54      // HEX$(n[,m]) 16進表示
 #define IJLIB_BIN 55      // BIN$(n[,m]) 2進表示
 #define IJLIB_PWM 56      // PWM(a0=port,a1=plen,a2=len) → IJB_pwm
-#define IJLIB_COPY 57     // COPY(a0=dst,a1=src,a2=len) → memcopy
+#define IJLIB_COPY 57     // COPY(a0=src,a1=dst,a2=len) → memcopy
 #define IJLIB_ANA 58      // ANA(a0=port) → IJB_ana(port)
+#define IJLIB_INPUT 59    // INPUT (a0=idx, a1=is_array 0/1) — プロンプトは生成コード側で出力済み
+#define IJLIB_CONT 60     // (未使用: CONTは自分の行コード先頭への直接分岐にコンパイルされる)
+#define IJLIB_BEEP 61     // BEEP(a0=tone, a1=len)
 #define IJLIB_CLS 32
 #define IJLIB_CLT 33
 #define IJLIB_CLP 34
@@ -209,6 +212,8 @@ static void* ijc_next();
 static void* ijc_goto_expr(int n);
 static void __attribute__((noreturn)) ijc_fail(int err);
 static void ijc_clt();
+static int ijc_input(int idx, int is_array);
+static int ijc_line_find(uint16_t listidx);
 
 // ライブラリディスパッチャ (r7経由で呼ばれる。r0-r2=引数、r3=番号)
 // 生成コード(RAM)からFLASH上のC関数を呼ぶため、BL直接呼出は使わずすべてこの経由にする
@@ -333,14 +338,21 @@ static int ijc_lib(int a0, int a1, int a2, int op) {
 		case IJLIB_LINE: return list_getNumber(ijc_curline);
 		case IJLIB_FREE: return (IJB_SIZEOF_LIST - 2) - _g.listsize;
 		case IJLIB_ANA: return IJB_ana(a0);
+		case IJLIB_INPUT: return ijc_input(a0, a1);
+		case IJLIB_BEEP: psg_beep(a0, a1); return 0;
 		case IJLIB_PWM: IJB_pwm(a2, a1, a0); return 0; // a0=len, a1=plen, a2=port → IJB_pwm(port, plen, len)
 		case IJLIB_COPY: {
-			// a0=src, a1=dst, a2=len — memcopy(dst, src, len) BYTE単位
-			uint8_t* d = (uint8_t*)a1;
-			const uint8_t* s2 = (const uint8_t*)a0;
-			int n = a2;
-			if (n < 0) { d = (uint8_t*)a0; s2 = (const uint8_t*)a1; n = -n; }
-			for (int j = 0; j < n; j++) d[j] = s2[j];
+			// a0=src, a1=dst, a2=len — インタプリタ command_copy と同一のバイト単位コピー
+			int s = a0, d = a1, n = a2;
+			if (n > 0) {
+				for (int j = 0; j < n; j++) {
+					IJB_poke(d++, IJB_peek(s++));
+				}
+			} else {
+				for (int j = 0; j > n; j--) {
+					IJB_poke(d--, IJB_peek(s--));
+				}
+			}
 			return 0;
 		}
 		case IJLIB_DEC: put_num(a0); return 0;
@@ -508,6 +520,37 @@ static void* ijc_next() {
 static void ijc_clt() {
 	video_waitSync(1);
 	video_clt();
+}
+
+// INPUT ネイティブ実行 (command_input と同等)
+static int ijc_input(int idx, int is_array) {
+	// 変数 A-Z はインタプリタと同一の &var[idx] を使う (RAM_VARはuint8*のため
+	// RAM_VAR[idx]はバイトオフセットになり誤アドレスに書き込む。idx>=102は変数領域)
+	int16_t* dst = is_array ? basic_getArrayPtr(idx) : &var[idx];
+	if (_g.cursory < 0) {
+		ijc_fail(ERR_NOT_MATCH);
+	}
+	char* line = NULL;
+	IJB_input(&line);
+	if (stopExecute()) {
+		pc = list + ijc_curline + 3;
+		command_error(ERR_BREAK);
+		longjmp(ijc_env, 1);
+	}
+	// INPUT値をパース (harnessのstubが返す文字列も実機のkey bufferから得た文字列も両方対応)
+	// basic.hのcommand_let2はtoken_expressionを呼ぶためharnessのinput stringで動かない
+	{
+		const char* p = line;
+		while (*p == ' ') p++;
+		int neg = 0;
+		if (*p == '-') { neg = 1; p++; }
+		int v = 0;
+		while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; }
+		if (neg) v = -v;
+		*dst = (int16_t)v;
+	}
+	put_chr('\n');
+	return 0;
 }
 
 // コンパイル済みコードの実行入口。r0=var基底, r1=ライブラリディスパッチャ。
@@ -810,12 +853,30 @@ static Token c_get() {
 
 // token_endのミラー: 文の直後は ':' / ELSE / 行末のみ
 static void c_end() {
-	const char* sv = cp;
-	Token t = c_get();
-	cp = sv;
-	if (t.code != TOKEN_NULL && t.code != TOKEN_ELSE) {
-		c_err = ERR_SYNTAX_ERROR;
-	}
+    const char* sv = cp;
+    { // debug
+        if (sv >= c_line_text + c_line_len) {
+            return; // end of line text — no more tokens to check
+        }
+    }
+    Token t = c_get();
+    cp = sv;
+    if (t.code != TOKEN_NULL && t.code != TOKEN_ELSE) {
+        c_err = ERR_SYNTAX_ERROR;
+    }
+}
+
+// c_end variant: cp past line text → no error (for string literal RHS)
+static void c_end_relaxed() {
+    const char* sv = cp;
+    if (sv >= c_line_text + c_line_len) {
+        return;
+    }
+    Token t = c_get();
+    cp = sv;
+    if (t.code != TOKEN_NULL && t.code != TOKEN_ELSE) {
+        c_err = ERR_SYNTAX_ERROR;
+    }
 }
 
 //==== 式コンパイラ ========================================================
@@ -1337,13 +1398,17 @@ expr_target:
 		e_lib(IJLIB_GOTOEXPR); // r0=行番号 → r0=ターゲットアドレス
 		if (is_gosub) {
 			// 復帰先をCスタックへ退避してターゲットへ分岐 (Cフレームを残さない)
+			// NOTE: GOTOEXPRの戻り (ターゲット) は e_ldlit(0) がr0を壊すため
+			// callee-savedなr6に退避し、GOSUB呼出 (r0=0を返す) 後に再設定する
+			e16(0x4606); // mov r6, r0 (ターゲット退避)
 			uint32_t rlit = e_ldlit(0);
 			e16(0xB401); // push {r0} (復帰先)
 			{
 				uint32_t llit = e_ldlit(1);
 				*(uint32_t*)(ijc_code + llit) = (uint32_t)(uintptr_t)(list + c_line_idx + 3 + (cp - c_line_text));
 			}
-			e_lib(IJLIB_GOSUB); // 深さカウンタ更新+gosubスタック積み (正常復帰)
+			e_lib(IJLIB_GOSUB); // 深さカウンタ更新+gosubスタック積み (正常復帰、r0=0で戻る)
+			e16(0x4630); // mov r0, r6 (ターゲット復元)
 			e16(0x4700); // bx r0
 			*(uint32_t*)(ijc_code + rlit) = (uint32_t)(uintptr_t)(ijc_code + ijc_pos) + 1;
 		} else {
@@ -1439,6 +1504,19 @@ static void c_let(Token t) {
 			c_err = ERR_SYNTAX_ERROR;
 			return;
 		}
+		if (t2.code == TOKEN_EQ && *cp == '"') {
+			// 文字列リテラル代入: リテラルのBASIC仮想アドレスを代入 (インタプリタと同一)。
+			// LIST上のアドレスは不変のためRUNと同じアドレスになり、
+			// 委任用strpool/linebufの上書きで壊れない
+			const char* lit = cp + 1; // 開きクォートの次 (テキスト先頭)
+			cp = lit;
+			c_skipstr(); // 閉じクォートまで進めて通過
+			e_ldlit_val(0, (uint32_t)((const char*)lit - (char*)RAM_AREA) + OFFSET_RAMROM);
+			e16(0x2100 | (v * 2)); // movs r1,#(204+2i)
+			e16(0x5268);           // strh r0,[r5,r1]
+			{ const char* sv = cp; c_end(); cp = sv; }
+			return;
+		}
 		c_expr();
 		if (c_err || c_unsup) return;
 		e16(0x2100 | (v * 2)); // movs r1,#(204+2i)
@@ -1446,27 +1524,42 @@ static void c_let(Token t) {
 		c_end();
 		return;
 	}
-	// TOKEN_ARRAY: A[idx]=値
-	c_expr(); // 添字
-	if (c_err || c_unsup) return;
-	const char* sv = cp;
-	Token t2 = c_get();
-	if (t2.code != TOKEN_ARRAY_E) {
-		c_err = ERR_SYNTAX_ERROR;
-		return;
+ 	// TOKEN_ARRAY: [idx]=値 — c_get already consumed '[' in c_statement_native
+	// so we're already past '['. Read index expr, read ']', save idx, read '=', parse RHS.
+	{
+		// 添字式 (c_expr sees the next token after '[')
+		c_expr(); // idx → r0
+		if (c_err || c_unsup) return;
+		// cpは添字式直後。次は']' (TOKEN_ARRAY_E)
+		Token t3 = c_get();
+		if (t3.code != TOKEN_ARRAY_E) {
+			c_err = ERR_SYNTAX_ERROR;
+			return;
+		}
+		e16(0xB401); // push {r0} (idx)
+		t3 = c_get();
+		if (t3.code != TOKEN_EQ) {
+			c_err = ERR_SYNTAX_ERROR;
+			return;
+		}
+		// 文字列リテラル代入 (配列)
+		if (*cp == '"') {
+			const char* lit = cp + 1; // 内容先頭 (インタプリタtoken_skipstrと同一。開き"は代入しない)
+			cp++;  // 開き"をスキップ (c_skipstrは中身+閉じ"のみ処理)
+			c_skipstr();
+			e_ldlit_val(0, (uint32_t)((const char*)lit - (char*)RAM_AREA) + OFFSET_RAMROM);
+			e16(0xBC02); // pop {r1} (idx)
+			e_lib(IJLIB_ARRSET);
+			c_end_relaxed();
+			return;
+		}
+		// 数値代入
+		c_expr();    // 値 → r0
+		if (c_err || c_unsup) { e16(0xBC01); return; }
+		e16(0xBC02); // pop {r1} (r1=添字, r0=値)
+		e_lib(IJLIB_ARRSET);
+		c_end_relaxed();
 	}
-	e16(0xB401); // push {r0} (添字)
-	sv = cp;
-	t2 = c_get();
-	if (t2.code != TOKEN_EQ) {
-		c_err = ERR_SYNTAX_ERROR;
-		return;
-	}
-	c_expr();    // 値 → r0
-	if (c_err || c_unsup) { e16(0xBC01); return; }
-	e16(0xBC02); // pop {r1} (r1=添字, r0=値)
-	e_lib(IJLIB_ARRSET);
-	c_end();
 }
 
 static void c_if() {
@@ -1759,16 +1852,16 @@ static int c_print() {
 				}
 				retflg = 1;
 			} else if (t.code == TOKEN_HEX) {
-				// HEX$(n[,m]) — 16進表示
+				// HEX$(n[,m]) — 16進表示 (nを退避してからmを評価。インタプリタと同一)
 				c_expr();
 				if (c_err || c_unsup) return 1;
-				// 省略可能な第2引数
+				e16(0xB401); // push {r0} (n)
 				{
 					const char* sv2 = cp;
 					Token t2 = c_get();
 					if (t2.code == TOKEN_COMMA) {
 						c_expr();
-						if (c_err || c_unsup) return 1;
+						if (c_err || c_unsup) { e16(0xBC01); return 1; }
 					} else {
 						cp = sv2;
 						e_const(0, 0); // m=0 (桁数自動)
@@ -1776,21 +1869,25 @@ static int c_print() {
 					t2 = c_get();
 					if (t2.code != TOKEN_PAREN_E) {
 						c_err = ERR_SYNTAX_ERROR;
+						e16(0xBC01);
 						return -1;
 					}
 				}
+				e16(0xBC02); // pop {r1} (n)
+				e_swap_lr(); // r0=n, r1=m
 				e_lib(IJLIB_HEX);
 				retflg = 1;
 			} else if (t.code == TOKEN_BIN) {
-				// BIN$(n[,m]) — 2進表示
+				// BIN$(n[,m]) — 2進表示 (nを退避してからmを評価。インタプリタと同一)
 				c_expr();
 				if (c_err || c_unsup) return 1;
+				e16(0xB401); // push {r0} (n)
 				{
 					const char* sv2 = cp;
 					Token t2 = c_get();
 					if (t2.code == TOKEN_COMMA) {
 						c_expr();
-						if (c_err || c_unsup) return 1;
+						if (c_err || c_unsup) { e16(0xBC01); return 1; }
 					} else {
 						cp = sv2;
 						e_const(0, 0);
@@ -1798,9 +1895,12 @@ static int c_print() {
 					t2 = c_get();
 					if (t2.code != TOKEN_PAREN_E) {
 						c_err = ERR_SYNTAX_ERROR;
+						e16(0xBC01);
 						return -1;
 					}
 				}
+				e16(0xBC02); // pop {r1} (n)
+				e_swap_lr(); // r0=n, r1=m
 				e_lib(IJLIB_BIN);
 				retflg = 1;
 			} else if (t.code == TOKEN_STR) {
@@ -2078,13 +2178,15 @@ static int c_statement_native() {
 				return -1;
 			}
 			c_expr(); // len
-			if (c_err || c_unsup) { e16(0xBC02); e16(0xBC02); e16(0xBC01); return 1; }
-			// スタック: [dst][src] → pop {r1}=src, pop {r2}=dst, r0=len
+			if (c_err || c_unsup) { e16(0xBC02); e16(0xBC01); return 1; }
+			// スタック: [dst][src]、r0=len → r0=src, r1=dst, r2=len
 			e16(0xBC02); // pop {r1} (src)
 			e16(0xBC04); // pop {r2} (dst)
-			// r0=len, r1=src, r2=dst → IJLIB_COPY(a0=src, a1=dst, a2=len)
-			// IJLIB_COPY定義: IJLIB_COPY(a0, a1, a2) — a0=src側, a1=dst側, a2=len
-			e_lib(IJLIB_COPY);
+			e16(0x4603); // mov r3, r0 (len)
+			e16(0x4608); // mov r0, r1 (src)
+			e16(0x4611); // mov r1, r2 (dst)
+			e16(0x461A); // mov r2, r3 (len)
+			e_lib(IJLIB_COPY); // a0=src, a1=dst, a2=len
 			c_end();
 			break;
 		}
@@ -2118,6 +2220,116 @@ static int c_statement_native() {
 			e_lib(IJLIB_CLT); // video_waitSync(1) + video_clt()
 			c_end();
 			break;
+		case TOKEN_BEEP: {
+			// BEEP {tone{,len}} — 引数省略時は tone=10, len=3
+			int has_args = 0;
+			const char* sv = cp;
+			// 次のトークンが引数か文末/ELSE/':'かを判定
+			if (*cp && *cp != ':' && *cp != '\'' && !c_at_else(cp)) {
+				// ただし単なる行末空白は引数無し
+				const char* q = cp;
+				while (*q == ' ') q++;
+				if (*q && *q != ':' && *q != '\'' && !c_at_else(q)) {
+					has_args = 1;
+				}
+			}
+			if (!has_args) {
+				e_const(0, 10); // tone
+				e_const(1, 3);  // len
+			} else {
+				c_expr(); // tone → r0
+				if (c_err || c_unsup) return 1;
+				e16(0xB401); // push {r0} (tone)
+				sv = cp;
+				Token t2 = c_get();
+				if (t2.code == TOKEN_COMMA) {
+					c_expr(); // len → r0
+					if (c_err || c_unsup) { e16(0xBC01); return 1; }
+				} else {
+					cp = sv;
+					e_const(0, 3); // len 省略時
+				}
+				// r0=len, スタック=tone → pop {r1}=tone, swapで r0=tone,r1=len
+				e16(0xBC02); // pop {r1}
+				e_swap_lr();
+			}
+			e_lib(IJLIB_BEEP);
+			c_end();
+			break;
+		}
+		case TOKEN_INPUT: {
+			const char* prompt = NULL;
+			const char* sv = cp;
+			Token t2 = c_get();
+			if (t2.code == TOKEN_STRING) {
+				prompt = cp; // 開きクォートの次の文字
+				c_skipstr(); // 閉じクォートまでスキップ
+				t2 = c_get();
+				if (t2.code != TOKEN_COMMA) {
+					c_err = ERR_SYNTAX_ERROR;
+					return -1;
+				}
+			} else {
+				cp = sv;
+			}
+			t2 = c_get();
+			int is_array = 0;
+			int idx = 0;
+			if (t2.code == TOKEN_VAR) {
+				is_array = 0;
+				idx = t2.value;
+			} else if (t2.code == TOKEN_ARRAY) {
+				is_array = 1;
+				c_expr(); // 添字 → r0
+				if (c_err || c_unsup) return 1;
+				t2 = c_get();
+				if (t2.code != TOKEN_ARRAY_E) {
+					c_err = ERR_SYNTAX_ERROR;
+					return -1;
+				}
+			} else {
+				c_err = ERR_SYNTAX_ERROR;
+				return -1;
+			}
+			// 配列の添字はプロンプト出力で r0 が壊れるため退避
+			if (is_array) {
+				e16(0xB401); // push {r0} (idx)
+			}
+			// プロンプト出力 ('?' または文字列リテラル)
+			if (prompt) {
+				e_ldlit_val(0, (uint32_t)(uintptr_t)prompt);
+				e_lib(IJLIB_PUTSTRQ);
+			} else {
+				e_const(0, '?');
+				e_lib(IJLIB_PUTC);
+			}
+			// 引数: a0=idx, a1=is_array
+			if (is_array) {
+				e16(0xBC01); // pop {r0} (idx)
+			} else {
+				e_const(0, idx);
+			}
+			e_const(1, is_array);
+			e_lib(IJLIB_INPUT);
+			c_end();
+			break;
+		}
+		case TOKEN_CONT: {
+			// CONT = 自分の行のコンパイル済みコード先頭へ分岐 (現在行の再実行。
+			// インタプリタcommand_contの「pcの行の先頭へ戻す」と同一動作)。
+			// 実行時のijc_curlineはサブルーチン帰還後は当てにならないため、
+			// コンパイル時に自分の行のcoffをリテラルとして直接埋め込む。
+			// CスタックのGOSUBフレームはそのまま (サブルーチン内CONTでもRTNで復帰可)
+			int my = ijc_line_find(c_line_idx);
+			if (my < 0) {
+				c_err = ERR_UNDEFINED_LINE;
+				return -1;
+			}
+			e_ldlit_val(0, (uint32_t)(uintptr_t)(ijc_code + ijc_lines[my].coff) + 1);
+			e16(0x4700); // bx r0
+			c_end();
+			break;
+		}
 		default:
 			return 1; // 未対応 → 委任
 	}
