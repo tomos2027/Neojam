@@ -62,7 +62,7 @@ VIDEO 80
 
 ```sh
 cd /home/honda/opencode_src/phyllosoma
-PICO_SDK_PATH=/home/honda/opencode_src/NEOJAM-compiler/pico-sdk \
+PICO_SDK_PATH=/home/honda/opencode_src/Neojam/pico-sdk \
   cmake -B build -DPICO_BOARD=waveshare_rp2040_zero
 cmake --build build -j4
 ```

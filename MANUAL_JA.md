@@ -804,8 +804,8 @@ MCP.INIT register,value    ' 現在のBANK配置のレジスタへ直接書込�
 依存ライブラリの取得とパッチ適用手順は [README_JA.md](README_JA.md#環境構築) を参照してください。
 
 ```sh
-git clone https://github.com/tomos2027/NEOJAM-compiler.git
-cd NEOJAM-compiler
+git clone https://github.com/tomos2027/Neojam.git
+cd Neojam
 # pico-sdk (2.3.1) + TinyUSBパッチ
 # pico-extras
 cmake -B build

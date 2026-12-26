@@ -107,11 +107,11 @@ brew install cmake armmbed/formbus/arm-gnu-toolchain
 ターミナル (WindowsはコマンドプロンプトやGit Bash) で:
 
 ```sh
-git clone https://github.com/tomos2027/NEOJAM-compiler.git
-cd NEOJAM-compiler
+git clone https://github.com/tomos2027/Neojam.git
+cd Neojam
 ```
 
-これで `NEOJAM-compiler` フォルダにソースコード一式が入ります。
+これで `Neojam` フォルダにソースコード一式が入ります。
 
 ---
 
@@ -146,7 +146,7 @@ cd ..
 実行後、リポジトリ直下が次のようになっていればOKです:
 
 ```
-NEOJAM-compiler/
+Neojam/
 ├── pico-sdk/      ← いま取得 (lib/tinyusb にパッチ済み)
 ├── pico-extras/   ← いま取得
 ├── patches/       ← TinyUSBパッチ (元からある)

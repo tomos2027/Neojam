@@ -59,8 +59,8 @@ docker run (スクリプト) ──→ コンパイル ──→ build-docker/NE
 ターミナル (Windowsはコマンドプロンプト/PowerShell) で:
 
 ```sh
-git clone https://github.com/tomos2027/NEOJAM-compiler.git
-cd NEOJAM-compiler
+git clone https://github.com/tomos2027/Neojam.git
+cd Neojam
 ```
 
 **pico-sdk / pico-extras の取得は不要です** (イメージに含まれます)。

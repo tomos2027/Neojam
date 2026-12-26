@@ -60,8 +60,8 @@ A port of IchigoJam BASIC 1.6.1 (4K version) for the **Waveshare RP2040-Zero** b
 > **Docker-based build: [docs/BUILD_DOCKER_JA.md](docs/BUILD_DOCKER_JA.md)** (Japanese — no compiler installation needed, includes `Dockerfile` and build scripts)
 
 ```sh
-git clone https://github.com/tomos2027/NEOJAM-compiler.git
-cd NEOJAM-compiler
+git clone https://github.com/tomos2027/Neojam.git
+cd Neojam
 # Obtain pico-sdk (2.3.1) and pico-extras, apply the TinyUSB patch (see README_JA.md)
 cmake -B build
 cmake --build build

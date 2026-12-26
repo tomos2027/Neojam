@@ -45,7 +45,7 @@ TinyUSBのosal_pico.hに patches/tinyusb_osal_task_delay.patch が適用され�
 ## 3. ソースコード構成
 
 ```
-NEOJAM-compiler/
+Neojam/
 ├── CMakeLists.txt              # ファームウェアのビルド定義
 ├── memmap_ichigojam_p.ld       # リンカスクリプト (SCRATCH_Y 16KB 拡張)
 ├── pico_sdk_import.cmake       # pico-sdk 自動探索

@@ -88,8 +88,8 @@ SOUND 0,228:SOUND 1,7:SOUND 7,254:SOUND 8,15   … MSX PSGレジスタ直接操�
 **CMake** と **GCC (arm-none-eabi)** をインストールし、リポジトリ直下に依存ライブラリをclone:
 
 ```sh
-git clone https://github.com/tomos2027/NEOJAM-compiler.git
-cd NEOJAM-compiler
+git clone https://github.com/tomos2027/Neojam.git
+cd Neojam
 
 # pico-sdk (2.3.1 / コミット 079c6f3)
 git clone https://github.com/raspberrypi/pico-sdk.git
