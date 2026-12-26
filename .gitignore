@@ -5,9 +5,7 @@ pico-extras/
 *.uf2
 .DS_Store
 
-# リリースUF2のみコミット対象
-!NEOJAM_exec_uf2/
-!NEOJAM_exec_uf2/*.uf2
+# ビルド結果 (UF2等) は build/ でのみ管理し、リポジトリには含めない
 tests/host_test/harness
 tests/host_repro/ijexec*
 harness

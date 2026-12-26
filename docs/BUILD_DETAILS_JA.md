@@ -71,8 +71,7 @@ NEOJAM-compiler/
 ├── tests/
 │   ├── host_repro/             # 実機経路ホスト再現テスト
 │   └── host_test/              # EXEC コンパイラ ホスト検証ハーネス
-└── NEOJAM_exec_uf2/            # 配布用 UF2 配置先
-    └── IchigoJam_RP2040Zero_exec.uf2
+└── docs/                       # 仕様書・ビルドドキュメント
 ```
 
 ---
@@ -224,11 +223,8 @@ cmake --build build
 | `IchigoJam_RP2040Zero.map` | シンボルマップ (メモリ配置確認用) |
 | `IchigoJam_RP2040Zero.dis` | 逆アセンブルリスト |
 
-配布用 UF2 は以下にコピーして管理しています。
-
-```sh
-cp build/IchigoJam_RP2040Zero.uf2 NEOJAM_exec_uf2/IchigoJam_RP2040Zero_exec.uf2
-```
+ビルド結果 (UF2) は `build/` でのみ管理します。実機への書き込みには
+`build/IchigoJam_RP2040Zero.uf2` をそのまま使用してください (リポジトリには含めない)。
 
 ---
 
