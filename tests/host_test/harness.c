@@ -25,14 +25,14 @@
 #define EMU_MEM_SIZE 0x40000
 static uint8_t emu_mem[EMU_MEM_SIZE];
 
-#define LIST_OFF    0x00000
-#define VAR_OFF     0x01100
-#define VAR2_OFF    0x01400
-#define LINEBUF_OFF 0x01800
-#define RAMIMG_OFF  0x01900  // PEEK/POKE用のRAM実体 (仮想#700以降)
-#define SR_OFF      0x03000  // stop_request
-#define CAS_OFF     0x03001  // cont_after_stop
-#define OUTBUF_OFF  0x03004
+#define LIST_OFF    0x02000  // RAMIMG+0x700 (仮想#E00、実機ram.h準拠)
+#define VAR_OFF     0x01A00  // RAMIMG+0x100 (仮想#800)
+#define VAR2_OFF    0x01F00  // RAMIMG+0x500 (仮想#C00)
+#define LINEBUF_OFF 0x03082  // RAMIMG+0x1782 (仮想#1E82)
+#define RAMIMG_OFF  0x01900  // RAM実体基底 (=実機RAM_AREA、仮想#700-)
+#define SR_OFF      0x03200  // stop_request (RAM領域[0x1900..0x3180)の外)
+#define CAS_OFF     0x03201  // cont_after_stop
+#define OUTBUF_OFF  0x03204
 
 #define IJB_SIZEOF_LIST (4096 + 2)
 #define IJB_SIZEOF_VAR 26
@@ -143,6 +143,28 @@ static void IJB_led(int on) { g_led = on; }
 static void IJB_clo() {}
 static int IJB_usr(int ad, int n) { (void)ad; (void)n; return 42; }
 static int IJB_ana(int n) { (void)n; return 0; }
+static int16_t* const var = RAM_VAR; // exec_compiler.h の ijc_input が &var[idx] を使う (実機basic.hと同じ int16*)
+static int g_beep_tone, g_beep_len;
+static void psg_beep(int tone, int len) { g_beep_tone = tone; g_beep_len = len; }
+static char g_input_buf[32] = "42";
+static int g_input_idx;
+static void IJB_input(char** line) {
+	*line = g_input_buf;
+	(void)g_input_idx;
+}
+static int stopExecute() { return _g.key_flg_esc || stop_request; }
+static void list_setPC(int n) { pc = list + n + 3; }
+static int command_let2(int16_t* dst) {
+	const char* p = pc;
+	while (*p == ' ') p++;
+	int neg = 0;
+	if (*p == '-') { neg = 1; p++; }
+	int v = 0;
+	while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; }
+	*dst = (int16_t)(neg ? -v : v);
+	pc = (char*)p;
+	return *dst;
+}
 
 //--- 画面系スタブ ---
 static int g_cls_count;
@@ -154,6 +176,7 @@ static int video_tick(int n) { (void)n; return 1234; }
 static int key_getKey() { return 0; }
 static int sin360(int deg) { (void)deg; return 0; }
 static void key_clearKey() {}
+static void usb_pump() {}
 
 //--- エラー表示 (basic_printErrorの行表示を模倣) ---
 static int g_error_line; // エラー時に表示された行番号 (0=行表示なし)
@@ -188,7 +211,7 @@ static void print_putc(char c) { if (g_print_len < (int)sizeof g_print_buf - 1) 
 typedef char* pchar;
 typedef uint16_t uint16;
 static pchar gosubstack[IJB_SIZEOF_GOSUB_STACK]; // 委任RTN用 (stub basic_executeでは未使用)
-#define RAM_AREA emu_mem
+#define RAM_AREA (emu_mem + RAMIMG_OFF) // 実機と同じ: PEEK仮想#700+n == RAM_AREA[n]
 #define OFFSET_RAMROM 0x700
 static void IJB_pwm(int port, int plen, int len) { (void)port; (void)plen; (void)len; }
 static void put_num(int n) { // インタプリタput_num相当 (10進、int16)
@@ -215,10 +238,13 @@ static void load_program(const char* src) {
 	memset(RAM_VAR2, 0, 256 * 2);      // var2
 	memset(emu_mem + RAMIMG_OFF, 0, SIZE_RAM);
 	g_out_port = g_out_val = g_led = g_wait_count = g_cls_count = 0;
+	g_beep_tone = g_beep_len = -1;
 	_g.listsize = 0;
 	_g.err = 0;
 	_g.key_flg_esc = 0;
+	_g.cursory = 0;
 	stop_request = 0;
+	cont_after_stop = false;
 	g_error_line = 0;
 	g_delegate_count = 0;
 	int idx = 0;
@@ -576,7 +602,7 @@ static void emu_run() {
 			continue;
 		}
 		if ((hw & 0xFE00) == 0xB400) { // PUSH (LRが最上位アドレス、最小レジスタが最下位)
-			fprintf(stderr, "PUSHDBG hw=%04x pc=%04x insn=%ld\n", hw, pc, em_insn);
+			/* fprintf(stderr, "PUSHDBG hw=%04x pc=%04x insn=%ld\n", hw, pc, em_insn); */
 			if (hw & 0x100) { em_sp -= 4; *(uint32_t*)data_addr(em_sp) = em_lr;
 				}
 			for (int i = 7; i >= 0; i--) {
@@ -849,6 +875,54 @@ int main(int argc, char** argv) {
 	//=== PEEK/POKE ===
 	compile_and_run("10 POKE #900,65:POKE #901,66:A=PEEK(#900):B=PEEK(#901)\n");
 	CHECK("poke/peek", get_var('A') == 65 && get_var('B') == 66);
+
+	//=== COPY ===
+	compile_and_run("10 POKE #900,1:POKE #901,2:POKE #902,3:POKE #903,4:POKE #904,5\n20 COPY #910,#900,5\n30 A=PEEK(#910):B=PEEK(#914):C=PEEK(#915)\n");
+	CHECK("copy forward", get_var('A') == 1 && get_var('B') == 5 && get_var('C') == 0);
+
+	compile_and_run("10 POKE #910,10:POKE #911,11:POKE #912,12:POKE #913,13:POKE #914,14\n20 COPY #924,#914,-5\n30 A=PEEK(#920):B=PEEK(#924):C=PEEK(#91F)\n");
+	CHECK("copy reverse", get_var('A') == 10 && get_var('B') == 14 && get_var('C') == 0);
+
+	compile_and_run("10 GOSUB 50:A=PEEK(#910):B=PEEK(#914):END\n50 POKE #900,1:POKE #901,2:POKE #902,3:POKE #903,4:POKE #904,5\n60 COPY #910,#900,5:RETURN\n");
+	CHECK("copy inside gosub/return", get_var('A') == 1 && get_var('B') == 5);
+
+	//=== BEEP ===
+	compile_and_run("10 BEEP\n20 BEEP 5\n30 BEEP 7,12\n");
+	CHECK("beep native", g_beep_tone == 7 && g_beep_len == 12);
+
+	//=== INPUT ===
+	compile_and_run("10 INPUT A\n20 INPUT B\n");
+	CHECK("input native", get_var('A') == 42 && get_var('B') == 42);
+
+	compile_and_run("10 INPUT [5]\n");
+	CHECK("input array", RAM_VAR[5] == 42);
+
+	print_reset();
+	compile_and_run("10 INPUT \"X:\",C\n");
+	CHECK("input prompt", get_var('C') == 42 && strstr(g_print_buf, "X:") != NULL);
+
+	//=== INPUT: 符号付き10進の直接パース (ijc_input。式・#16進は非対応=インタプリタとの差) ===
+	strcpy(g_input_buf, "-7");
+	compile_and_run("10 INPUT A\n");
+	CHECK("input negative", get_var('A') == -7);
+
+	strcpy(g_input_buf, " 12xy");
+	compile_and_run("10 INPUT B\n");
+	CHECK("input space+junk", get_var('B') == 12);
+
+	//=== 文字列リテラル代入 (ネイティブ。LIST上リテラルの仮想アドレスを代入=RUN互換) ===
+	g_delegate_count = 0;
+	compile_and_run("10 S=\"ABC\":A=PEEK(S):B=PEEK(S+1):C=PEEK(S+2)\n");
+	CHECK("str let scalar", get_var('A') == 65 && get_var('B') == 66 && get_var('C') == 67 && g_delegate_count == 0);
+
+	g_delegate_count = 0;
+	compile_and_run("10 [0]=\"XYZ\":A=PEEK([0]):B=PEEK([0]+2)\n");
+	CHECK("str let array", get_var('A') == 88 && get_var('B') == 90 && g_delegate_count == 0);
+
+	//=== CONT: 自分の行のコンパイル済みコード先頭へ分岐 (現在行の再実行) ===
+	g_delegate_count = 0;
+	compile_and_run("10 A=A+1:IF A<3 CONT\n");
+	CHECK("cont line restart", get_var('A') == 3 && g_delegate_count == 0);
 
 	//=== OUT/LED/WAIT ===
 	compile_and_run("10 OUT 3,5:LED 1:WAIT 2:OUT 7\n");
