@@ -12,7 +12,7 @@ set(PICO_BOARD waveshare_rp2040_zero CACHE STRING "Board type")
 include(pico_sdk_import.cmake)
 include(pico_extras_import.cmake)
 
-project(IchigoJam_RP2040Zero)
+project(NEOJAM_RP2040Zero)
 
 # initialize the Raspberry Pi Pico SDK
 pico_sdk_init()
@@ -34,7 +34,7 @@ endif()
 
 # 本機はNTSCコンポジット出力専用 (HDMI/DVI非対応のためPicoDVI等のDVIライブラリは不要)
 # NTSCドライバは独自実装 (src/video/ntscv、MIT) — 旧ドライバは互換shim経由で利用
-add_executable(IchigoJam_RP2040Zero
+add_executable(NEOJAM_RP2040Zero
 	src/main.c
 	src/video/ntscv_core.c
 	src/video/ntscv_palette.c
@@ -42,13 +42,13 @@ add_executable(IchigoJam_RP2040Zero
 )
 
 # WS.LED (WS2812B) / HC595 (74HC595) はPIOで波形を生成する
-pico_generate_pio_header(IchigoJam_RP2040Zero ${CMAKE_CURRENT_LIST_DIR}/src/ws2812.pio)
-pico_generate_pio_header(IchigoJam_RP2040Zero ${CMAKE_CURRENT_LIST_DIR}/src/hc595.pio)
+pico_generate_pio_header(NEOJAM_RP2040Zero ${CMAKE_CURRENT_LIST_DIR}/src/ws2812.pio)
+pico_generate_pio_header(NEOJAM_RP2040Zero ${CMAKE_CURRENT_LIST_DIR}/src/hc595.pio)
 
 # SCRATCH_Y (core0スタック領域) を16KBに拡大 (複雑な式のスタック溢れ対策、IchigoJam_Pのmemmapと同じ)
-pico_set_linker_script(IchigoJam_RP2040Zero ${CMAKE_CURRENT_LIST_DIR}/memmap_ichigojam_p.ld)
+pico_set_linker_script(NEOJAM_RP2040Zero ${CMAKE_CURRENT_LIST_DIR}/memmap_ichigojam_p.ld)
 
-target_include_directories(IchigoJam_RP2040Zero PUBLIC
+target_include_directories(NEOJAM_RP2040Zero PUBLIC
 	${CMAKE_CURRENT_LIST_DIR}
 	# Make sure TinyUSB can find tusb_config.h
 	${CMAKE_CURRENT_LIST_DIR}/src
@@ -58,7 +58,7 @@ target_include_directories(IchigoJam_RP2040Zero PUBLIC
 # pico-sdk / pico-extras はリポジトリ直下にcloneして使う (README参照)
 # pico-sdkのTinyUSBには patches/tinyusb_osal_task_delay.patch を適用すること (USBキーボード利用に必須)
 
-target_link_libraries(IchigoJam_RP2040Zero PUBLIC
+target_link_libraries(NEOJAM_RP2040Zero PUBLIC
 	pico_stdlib
 	pico_util
 	pico_multicore
@@ -75,33 +75,33 @@ target_link_libraries(IchigoJam_RP2040Zero PUBLIC
 	hardware_pio
 )
 
-# pico_enable_stdio_usb(IchigoJam_RP2040Zero 0)
-pico_enable_stdio_uart(IchigoJam_RP2040Zero 1)
+# pico_enable_stdio_usb(NEOJAM_RP2040Zero 0)
+pico_enable_stdio_uart(NEOJAM_RP2040Zero 1)
 
 # create map/bin/hex file etc.
-pico_add_extra_outputs(IchigoJam_RP2040Zero)
+pico_add_extra_outputs(NEOJAM_RP2040Zero)
 
 # 信号プリセット: 0=S_D(既定), 1=S_A(元ドライバ再現), 2=S_B(262p+EQ/SERR), 3=S_C(525i@157.5MHz)
 # 切り分けビルド時に -DNTSCV_SIG_PRESET=N を指定する (未指定なら0)
 if (NTSCV_SIG_PRESET)
-    target_compile_definitions(IchigoJam_RP2040Zero PRIVATE NTSCV_SIG_PRESET=${NTSCV_SIG_PRESET})
+    target_compile_definitions(NEOJAM_RP2040Zero PRIVATE NTSCV_SIG_PRESET=${NTSCV_SIG_PRESET})
 endif()
 
 # 映像調整用: -DNTSCV_BOOT_TESTPATTERN=1 (SMPTEカラーバー) / =2 (グリッド) で
 # 起動時にNTSCテストパターンを表示する (通常ビルドでは無効)
 if (NTSCV_BOOT_TESTPATTERN)
-    target_compile_definitions(IchigoJam_RP2040Zero PRIVATE NTSCV_BOOT_TESTPATTERN=${NTSCV_BOOT_TESTPATTERN})
+    target_compile_definitions(NEOJAM_RP2040Zero PRIVATE NTSCV_BOOT_TESTPATTERN=${NTSCV_BOOT_TESTPATTERN})
 endif()
 
 # 診断用: -DNTSCV_MERGE_DEBUG=1 でDMA合成の割込み合流回数 (ntscv_debug_events) を
 # 画面右上に16進4桁で表示する (増え続ける=合成が間に合っていない。通常ビルドでは無効)
 if (NTSCV_MERGE_DEBUG)
-    target_compile_definitions(IchigoJam_RP2040Zero PRIVATE NTSCV_MERGE_DEBUG)
+    target_compile_definitions(NEOJAM_RP2040Zero PRIVATE NTSCV_MERGE_DEBUG)
 endif()
 
 # 診断用: -DNTSCV_COLOR_GRAYTEST=1 でテキスト用パレット (0-255) の色差変調を除去し
 # 各色を平均レベル一色にする。ドット欠けが「色差変調」由来かの切り分け用
 # (バーのbar_pairはntscv_palette_calcを直接呼ぶため影響しない。通常ビルドでは無効)
 if (NTSCV_COLOR_GRAYTEST)
-    target_compile_definitions(IchigoJam_RP2040Zero PRIVATE NTSCV_COLOR_GRAYTEST)
+    target_compile_definitions(NEOJAM_RP2040Zero PRIVATE NTSCV_COLOR_GRAYTEST)
 endif()
