@@ -1,4 +1,4 @@
-# BOUNCING LEDS — IchigoJam RP2040Zero NEO版 解説書
+# BOUNCING LEDS — NEOJAM RP2040Zero NEO版 解説書
 
 元コード: [KenKenMkIISR/Bouncing-LED BOUNCLED.BAS](https://github.com/KenKenMkIISR/Bouncing-LED/blob/master/BOUNCLED.BAS)  
 (MachiKania TYPE P + WS2812B クラス版)
@@ -7,7 +7,7 @@
 最後に **LEDテープ全体が画面外へスライドして消える** アニメーションを繰り返すデモです。
 `WS.LED` 版のBASIC配列による描画を、`NEO.*` コマンドと専用バッファによる描画へ置き換えています。
 
-- 対応機種: IchigoJam RP2040Zero
+- 対応機種: NEOJAM RP2040Zero
 - 必要なファームウェア: **`NEO.SETUP`、`NEO.STRIP`、`NEO.SHIFTLEFT`、`NEO.SHIFTRIGHT`、`NEO.REFRESH` に対応したもの**
 - LED: **119個** (既定。144個にも変更可能)
 - 接続: **GP12 (OUT5) = ポート5**
@@ -284,7 +284,7 @@ NEO.STRIP 0,L-1,0
 
 ## 7. 実行方法
 
-1. `NEO.*` コマンド対応のIchigoJam RP2040Zeroファームウェアを書き込みます。
+1. `NEO.*` コマンド対応のNEOJAM RP2040Zeroファームウェアを書き込みます。
 2. USBキーボードとNTSCモニタを接続します。
 3. LEDテープをGP12・5V・GNDへ接続します。
 4. `bouncing-leds-rp2040zero-neo.bas` を入力するか、保存済みの番号から読み込みます。

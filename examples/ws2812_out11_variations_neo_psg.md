@@ -17,7 +17,7 @@
 | 品目 | 用途 |
 |---|---|
 | Waveshare RP2040-Zero | 本体 |
-| IchigoJam-RP2040Zero-NTSCファームウェア | BASIC、NEO.*、PSGの実行 |
+| NEOJAM-RP2040Zero-NTSCファームウェア | BASIC、NEO.*、PSGの実行 |
 | WS2812B 8個 | 光のアニメーション表示 |
 | LED用5V電源 | WS2812Bへの給電 |
 | 74AHCT125などのレベルシフタ | LEDデータ信号の3.3V→5V変換 |
@@ -305,6 +305,6 @@ Chromeのシリアルモニタなど、ほかのアプリがシリアルポー�
 ## 参考
 
 - [プロジェクトのREADME](../README_JA.md)
-- [IchigoJam-RP2040Zero-NTSCユーザーマニュアル](../MANUAL_JA.md)
+- [NEOJAM-RP2040Zero-NTSCユーザーマニュアル](../MANUAL_JA.md)
 - [NEO命令リファレンス](../docs/NEO_JA.md)
 - [PSG効果音サンプル](./psg_sound_fx_sample.bas)

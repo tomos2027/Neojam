@@ -1,4 +1,4 @@
-# BOUNCING LEDS — IchigoJam RP2040Zero 移植版 解説書
+# BOUNCING LEDS — NEOJAM RP2040Zero 移植版 解説書
 
 元コード: [KenKenMkIISR/Bouncing-LED BOUNCLED.BAS](https://github.com/KenKenMkIISR/Bouncing-LED/blob/master/BOUNCLED.BAS)  
 (MachiKania TYPE P + WS2812B クラス版)
@@ -7,7 +7,7 @@
 最後に **LEDテープ全体が画面外へスライドして消える** アニメーションを繰り返すデモです。
 IchigoJam BASIC (RP2040Zero 4K版) の `WS.LED` と配列変数で動作するように移植しました。
 
-- 対応機種: IchigoJam RP2040Zero (NTSC 4K版ファーム)
+- 対応機種: NEOJAM RP2040Zero (NTSC 4K版ファーム)
 - LED: **119個** (標準ファームで動作。拡張ファーム適用時は最大144個)
 - 接続: **OUT1 (GP8) = 標準 `WS.LED L`**
 - 色順: GRB (ファーム側で処理)
@@ -178,7 +178,7 @@ CLV:FOR I=0 TO 431:[I]=8:NEXT:WS.LED 144
 
 ## 6. 実行方法
 
-1. 拡張ファームウェア (`build/IchigoJam_RP2040Zero.uf2`) を書き込む。
+1. 拡張ファームウェア (`build/NEOJAM_RP2040Zero.uf2`) を書き込む。
 2. USBキーボードとNTSCモニタを接続する。
 3. LEDテープをGP8・5V・GNDに接続する。
 4. プログラムを入力するか、保存済みの番号から読み込む。
@@ -220,7 +220,7 @@ LRUN 0
 - 配列最大インデックス: 356 (標準ファーム `[0..357]` の範囲内)
 - 16bit符号付き整数の範囲内 (最大32767)
 - 拡張ファーム + `L=144` の場合: 18ブロック着地、87フレーム、最大インデックス431
-- ファームビルド: `build/IchigoJam_RP2040Zero.uf2` を生成
+- ファームビルド: `build/NEOJAM_RP2040Zero.uf2` を生成
 
 ---
 

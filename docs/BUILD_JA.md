@@ -31,12 +31,12 @@ PSG サウンドリファレンス (docs/PSG_JA.md) も併せてご利用くだ�
 
 ```
 PCでコンパイル ──→ UF2ファイルができる ──→ ボードにコピー (書き込み) ──→ テレビ+キーボードでBASIC起動
-     (10分程度)         IchigoJam_RP2040Zero.uf2         (ドラッグ&ドロップ)
+     (10分程度)         NEOJAM_RP2040Zero.uf2         (ドラッグ&ドロップ)
 ```
 
 - コンパイルとは、人間が読めるC言語のソースコードを、
   RP2040チップが実行できる機械語 (ファームウェア) に変換することです
-- 出来上がる `IchigoJam_RP2040Zero.uf2` をボードにコピーするだけで
+- 出来上がる `NEOJAM_RP2040Zero.uf2` をボードにコピーするだけで
   ファームウェアの書き込みが完了します (専用の書き込み器は不要です)
 
 ---
@@ -107,11 +107,11 @@ brew install cmake armmbed/formbus/arm-gnu-toolchain
 ターミナル (WindowsはコマンドプロンプトやGit Bash) で:
 
 ```sh
-git clone https://github.com/tomos2027/IchigoJam-RP2040Zero.git
-cd IchigoJam-RP2040Zero
+git clone https://github.com/tomos2027/NEOJAM-compiler.git
+cd NEOJAM-compiler
 ```
 
-これで `IchigoJam-RP2040Zero` フォルダにソースコード一式が入ります。
+これで `NEOJAM-compiler` フォルダにソースコード一式が入ります。
 
 ---
 
@@ -146,7 +146,7 @@ cd ..
 実行後、リポジトリ直下が次のようになっていればOKです:
 
 ```
-IchigoJam-RP2040Zero/
+NEOJAM-compiler/
 ├── pico-sdk/      ← いま取得 (lib/tinyusb にパッチ済み)
 ├── pico-extras/   ← いま取得
 ├── patches/       ← TinyUSBパッチ (元からある)
@@ -203,14 +203,14 @@ cmake --build build
 ビルドが成功すると、最後に次のような表示が出ます:
 
 ```
-[100%] Built target IchigoJam_RP2040Zero
+[100%] Built target NEOJAM_RP2040Zero
 ```
 
-そして **`build` フォルダの中に `IchigoJam_RP2040Zero.uf2`** が
+そして **`build` フォルダの中に `NEOJAM_RP2040Zero.uf2`** が
 作成されていれば成功です:
 
 ```
-build/IchigoJam_RP2040Zero.uf2   ← これが書き込むファイル
+build/NEOJAM_RP2040Zero.uf2   ← これが書き込むファイル
 ```
 
 > 2回目以降のビルドは変更された部分だけコンパイルされるため速いです。
@@ -224,7 +224,7 @@ build/IchigoJam_RP2040Zero.uf2   ← これが書き込むファイル
    (RESET のみ搭載の個体・パッドの場合は、BOOTを押したままUSBケーブルを挿してもOK)
 2. PCに **`RPI-RP2`** という名前のUSBドライブ (リムーバブルディスク) として
    認識されます
-3. `build/IchigoJam_RP2040Zero.uf2` をそのドライブへ
+3. `build/NEOJAM_RP2040Zero.uf2` をそのドライブへ
    **ドラッグ&ドロップ (コピー)**
 4. コピーが終わるとドライブは自動的に消え、**ボードが自動的に再起動して
    ファームウェアが起動します** (特別な操作は不要です)
@@ -263,7 +263,7 @@ RUN
 | コンパイル中に大量のエラー | pico-sdkのバージョンが違う / サブモジュール未取得 | §5の `git checkout 079c6f3` と `git submodule update --init --recursive` を確認 |
 | `RPI-RP2` ドライブが現れない | ケーブルが充電専用 / BOOT+RESETの手順未達 | データ対応ケーブルに交換、BOOTを押したままRESET→離す手順をやり直す |
 | 書き込んだが画面が出ない | 映像回路・テレビ入力の問題 | MANUAL_JA.md §2.2 (GP3+75Ω+560pF) と §11 トラブルシューティングを参照 |
-| ビルドは成功するがBASICが起動しない | 古いUF2をコピーした可能性 | `build/IchigoJam_RP2040Zero.uf2` の日時を確認して再書き込み |
+| ビルドは成功するがBASICが起動しない | 古いUF2をコピーした可能性 | `build/NEOJAM_RP2040Zero.uf2` の日時を確認して再書き込み |
 
 ---
 

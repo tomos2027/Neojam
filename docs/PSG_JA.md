@@ -1,6 +1,6 @@
 # PSG サウンド詳細マニュアル (PLAY / BEEP / TEMPO / SOUND)
 
-Waveshare RP2040-Zero版 IchigoJam (`IchigoJam-RP2040Zero-NTSC`) の
+Waveshare RP2040-Zero版 NEOJAM (`NEOJAM-RP2040Zero-NTSC`) の
 サウンド機能 (**PLAY / BEEP / TEMPO / SOUND**) の詳細リファレンスです。
 
 概要はユーザーマニュアル `MANUAL_JA.md` の 7 節も参照してください。

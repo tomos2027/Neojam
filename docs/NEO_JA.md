@@ -1,6 +1,6 @@
 # NEO.* / NEOSCROLL.* 詳細マニュアル
 
-Waveshare RP2040-Zero版 IchigoJam (`IchigoJam-RP2040Zero-NTSC`) の
+Waveshare RP2040-Zero版 NEOJAM (`NEOJAM-RP2040Zero-NTSC`) の
 NeoPixel (WS2812B) 制御コマンド群 **NEO.\*** / **NEOSCROLL.\*** の詳細リファレンスです。
 [Annex WiFi Basic](https://github.com/cicciocb/annex-wifi-basic) 互換の文法に準拠していますが、
 本機固有の制限があります (本書の「共通仕様」を必ずお読みください)。

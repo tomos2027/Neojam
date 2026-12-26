@@ -1,6 +1,6 @@
 # HC595 詳細マニュアル (HC595.SETUP / OUT / PIN / CLEAR)
 
-Waveshare RP2040-Zero版 IchigoJam (`IchigoJam-RP2040Zero-NTSC`) の
+Waveshare RP2040-Zero版 NEOJAM (`NEOJAM-RP2040Zero-NTSC`) の
 **74HC595 (8ビット シフトレジスタ)** 制御コマンドの詳細リファレンスです。
 
 概要はユーザーマニュアル `MANUAL_JA.md` の 7.13 節も参照してください。

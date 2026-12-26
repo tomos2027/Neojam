@@ -1,4 +1,4 @@
-# IchigoJam RP2040Zero
+# NEOJAM RP2040Zero
 
 [English](README.md) | [日本語](README_JA.md) | [マニュアル (Manual)](MANUAL_JA.md)
 
@@ -23,7 +23,7 @@ IchigoJam BASIC 1.6.1 (4K版) の **Waveshare RP2040-Zero** (RP2040) 移植・**
 - [Waveshare RP2040-Zero](https://www.waveshare.com/rp2040-zero.htm) (RP2040、2MBフラッシュ、Type-C、内蔵WS2812)
 
 ## クイックスタート
-1. `build/IchigoJam_RP2040Zero.uf2` をビルドまたは入手
+1. `build/NEOJAM_RP2040Zero.uf2` をビルドまたは入手
 2. **BOOTボタンを押しながらRESET** → 離すと`RPI-RP2`ドライブとして認識
 3. UF2をドラッグ＆ドロップ → 自動再起動
 4. NTSC出力をGP3 + 75Ω + 560pF の回路でテレビの映像入力へ、Type-CにUSBキーボードを接続
@@ -88,8 +88,8 @@ SOUND 0,228:SOUND 1,7:SOUND 7,254:SOUND 8,15   … MSX PSGレジスタ直接操�
 **CMake** と **GCC (arm-none-eabi)** をインストールし、リポジトリ直下に依存ライブラリをclone:
 
 ```sh
-git clone https://github.com/tomos2027/IchigoJam-RP2040Zero.git
-cd IchigoJam-RP2040Zero
+git clone https://github.com/tomos2027/NEOJAM-compiler.git
+cd NEOJAM-compiler
 
 # pico-sdk (2.3.1 / コミット 079c6f3)
 git clone https://github.com/raspberrypi/pico-sdk.git

@@ -1,4 +1,4 @@
-# IchigoJam RP2040Zero ユーザーマニュアル
+# NEOJAM RP2040Zero ユーザーマニュアル
 
 Waveshare RP2040-Zero 用 IchigoJam BASIC 1.6.1 (4K版) — **NTSCコンポジット出力専用**の使い方 handbookです。
 
@@ -9,7 +9,7 @@ Waveshare RP2040-Zero 用 IchigoJam BASIC 1.6.1 (4K版) — **NTSCコンポジ�
 
 ## 1. はじめに
 
-IchigoJam RP2040Zero は、教育用こどもパソコン **IchigoJam** をRP2040-Zeroに移植したものです。テレビ（NTSCコンポジット入力）とUSBキーボードを繋ぐだけでBASICのプログラミングが始められます。
+NEOJAM RP2040Zero は、教育用こどもパソコン **IchigoJam** をRP2040-Zeroに移植したものです。テレビ（NTSCコンポジット入力）とUSBキーボードを繋ぐだけでBASICのプログラミングが始められます。
 
 **裏面パッド (GP17-25) は一切使用しません。** すべての機能が側面エッジパッドと基板実装部品 (WS2812) で完結します。
 
@@ -33,7 +33,7 @@ IchigoJam RP2040Zero は、教育用こどもパソコン **IchigoJam** をRP204
 
 1. Type-Cケーブルの**反対側**の準備: **BOOTボタンを押しながらRESETボタンを押して離し、BOOTを離す**
 2. PCにType-C接続 → `RPI-RP2` というUSBドライブとして認識される
-3. `IchigoJam_RP2040Zero.uf2` をそのドライブへドラッグ＆ドロップ
+3. `NEOJAM_RP2040Zero.uf2` をそのドライブへドラッグ＆ドロップ
 4. 自動的に再起動し、書き込み完了
 
 ### 2.2 NTSC映像の配線
@@ -804,8 +804,8 @@ MCP.INIT register,value    ' 現在のBANK配置のレジスタへ直接書込�
 依存ライブラリの取得とパッチ適用手順は [README_JA.md](README_JA.md#環境構築) を参照してください。
 
 ```sh
-git clone https://github.com/tomos2027/IchigoJam-RP2040Zero.git
-cd IchigoJam-RP2040Zero
+git clone https://github.com/tomos2027/NEOJAM-compiler.git
+cd NEOJAM-compiler
 # pico-sdk (2.3.1) + TinyUSBパッチ
 # pico-extras
 cmake -B build

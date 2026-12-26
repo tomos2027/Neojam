@@ -98,7 +98,7 @@ NEOJAM-compiler/
 ### 4.3 リンクする pico-sdk ライブラリ
 
 ```cmake
-target_link_libraries(IchigoJam_RP2040Zero PUBLIC
+target_link_libraries(NEOJAM_RP2040Zero PUBLIC
     pico_stdlib
     pico_util
     pico_multicore
@@ -134,7 +134,7 @@ cmake --build build -j4
 成功時の出力例:
 
 ```
-[100%] Built target IchigoJam_RP2040Zero
+[100%] Built target NEOJAM_RP2040Zero
 ```
 
 ### 5.2 増分ビルド
@@ -216,15 +216,15 @@ cmake --build build
 
 | ファイル | 用途 |
 |---|---|
-| `IchigoJam_RP2040Zero.uf2` | ボード書き込み用 (UF2 フォーマット) |
-| `IchigoJam_RP2040Zero.elf` | デバッガ / GDB 用 |
-| `IchigoJam_RP2040Zero.bin` | 生バイナリ |
-| `IchigoJam_RP2040Zero.hex` | Intel HEX |
-| `IchigoJam_RP2040Zero.map` | シンボルマップ (メモリ配置確認用) |
-| `IchigoJam_RP2040Zero.dis` | 逆アセンブルリスト |
+| `NEOJAM_RP2040Zero.uf2` | ボード書き込み用 (UF2 フォーマット) |
+| `NEOJAM_RP2040Zero.elf` | デバッガ / GDB 用 |
+| `NEOJAM_RP2040Zero.bin` | 生バイナリ |
+| `NEOJAM_RP2040Zero.hex` | Intel HEX |
+| `NEOJAM_RP2040Zero.map` | シンボルマップ (メモリ配置確認用) |
+| `NEOJAM_RP2040Zero.dis` | 逆アセンブルリスト |
 
 ビルド結果 (UF2) は `build/` でのみ管理します。実機への書き込みには
-`build/IchigoJam_RP2040Zero.uf2` をそのまま使用してください (リポジトリには含めない)。
+`build/NEOJAM_RP2040Zero.uf2` をそのまま使用してください (リポジトリには含めない)。
 
 ---
 

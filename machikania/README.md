@@ -1,11 +1,11 @@
-# MachiKania type PU (Puerulus) for IchigoJam-RP2040Zero-NTSC
+# MachiKania type PU (Puerulus) for NEOJAM-RP2040Zero-NTSC
 
-IchigoJam-RP2040Zero-NTSC 基板（Waveshare RP2040-Zero + NTSC コンポジット出力）向けに、MachiKania type PU (Puerulus) を移植・ビルドしたものです。
+NEOJAM-RP2040Zero-NTSC 基板（Waveshare RP2040-Zero + NTSC コンポジット出力）向けに、MachiKania type PU (Puerulus) を移植・ビルドしたものです。
 
 ## 生成物
 
-- `puerulus_ichigojam_zero.uf2` … PC 経由の USB シリアルで使う版
-- `puerulus_kb_ichigojam_zero.uf2` … USB キーボードを直接接続して使う版
+- `puerulus_neojam_zero.uf2` … PC 経由の USB シリアルで使う版
+- `puerulus_kb_neojam_zero.uf2` … USB キーボードを直接接続して使う版
 
 ## 書き込み
 
@@ -16,7 +16,7 @@ IchigoJam-RP2040Zero-NTSC 基板（Waveshare RP2040-Zero + NTSC コンポジッ�
 ## 必要な周辺
 
 - NTSC 映像出力：GP3 に 75Ω + 560pF の回路を介してテレビへ
-- USB キーボード（`puerulus_kb_ichigojam_zero.uf2` の場合）：Type-C OTG アダプタ等で接続
+- USB キーボード（`puerulus_kb_neojam_zero.uf2` の場合）：Type-C OTG アダプタ等で接続
 - SD カード：GP6(CS), GP8(MISO), GP10(CLK), GP11(MOSI) に配線。FAT32 形式で、ルートに `MACHIKAP.INI` と `LIB/`、`docs/`、`samples/` をコピーしてください（元の MachiKania type PU 配布物から取得）
 
 ## 画面モードについて
@@ -62,7 +62,7 @@ VIDEO 80
 
 ```sh
 cd /home/honda/opencode_src/phyllosoma
-PICO_SDK_PATH=/home/honda/opencode_src/IchigoJam-RP2040Zero-NTSC/pico-sdk \
+PICO_SDK_PATH=/home/honda/opencode_src/NEOJAM-compiler/pico-sdk \
   cmake -B build -DPICO_BOARD=waveshare_rp2040_zero
 cmake --build build -j4
 ```

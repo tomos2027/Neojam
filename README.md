@@ -1,4 +1,4 @@
-# IchigoJam RP2040Zero
+# NEOJAM RP2040Zero
 
 [English](README.md) | [日本語](README_JA.md) | [マニュアル (Manual)](MANUAL_JA.md)
 
@@ -21,7 +21,7 @@ A port of IchigoJam BASIC 1.6.1 (4K version) for the **Waveshare RP2040-Zero** b
 - [Waveshare RP2040-Zero](https://www.waveshare.com/rp2040-zero.htm) (RP2040, 2MB flash, Type-C, onboard WS2812)
 
 ## Quick start
-1. Build or obtain `IchigoJam_RP2040Zero.uf2`
+1. Build or obtain `NEOJAM_RP2040Zero.uf2`
 2. Hold **BOOT**, press and release **RESET** → the board enumerates as a `RPI-RP2` drive
 3. Drag & drop the UF2 file
 4. Connect NTSC video output (GP3 + 75Ω + 560pF) to a TV, USB keyboard to Type-C
@@ -60,8 +60,8 @@ A port of IchigoJam BASIC 1.6.1 (4K version) for the **Waveshare RP2040-Zero** b
 > **Docker-based build: [docs/BUILD_DOCKER_JA.md](docs/BUILD_DOCKER_JA.md)** (Japanese — no compiler installation needed, includes `Dockerfile` and build scripts)
 
 ```sh
-git clone https://github.com/tomos2027/IchigoJam-RP2040Zero.git
-cd IchigoJam-RP2040Zero
+git clone https://github.com/tomos2027/NEOJAM-compiler.git
+cd NEOJAM-compiler
 # Obtain pico-sdk (2.3.1) and pico-extras, apply the TinyUSB patch (see README_JA.md)
 cmake -B build
 cmake --build build

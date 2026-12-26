@@ -1,4 +1,4 @@
-# IchigoJam-RP2040Zero `examples` 総合マニュアル
+# NEOJAM-RP2040Zero `examples` 総合マニュアル
 
 対象リポジトリ: [tomos2027/IchigoJam-RP2040Zero](https://github.com/tomos2027/IchigoJam-RP2040Zero)  
 対象フォルダ: [`examples`](https://github.com/tomos2027/IchigoJam-RP2040Zero/tree/main/examples)  

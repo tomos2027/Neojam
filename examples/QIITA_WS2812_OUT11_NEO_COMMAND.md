@@ -4,7 +4,7 @@
 
 ## はじめに
 
-IchigoJam-RP2040ZeroでWS2812Bを制御する場合、これまでの `WS.LED` に加えて、より直感的にLEDを操作できる `NEO.*` コマンドが使えます。
+NEOJAM-RP2040ZeroでWS2812Bを制御する場合、これまでの `WS.LED` に加えて、より直感的にLEDを操作できる `NEO.*` コマンドが使えます。
 
 この記事では、8個のWS2812で7種類のアニメーションを表示する既存プログラム **`ws2812_out11_variations.bas`** を、**NEOコマンドだけで書き直す方法**を紹介します。
 
@@ -37,10 +37,10 @@ LED制御には次のNEOコマンドを使用します。
 
 ## 元のプログラム
 
-変換元は、IchigoJam-RP2040Zeroのexamplesにある次のコードです。
+変換元は、NEOJAM-RP2040Zeroのexamplesにある次のコードです。
 
-- [ws2812_out11_variations.bas](https://github.com/tomos2027/IchigoJam-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/examples/ws2812_out11_variations.bas)
-- [NEO.* / NEOSCROLL.* 詳細マニュアル](https://github.com/tomos2027/IchigoJam-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/docs/NEO_JA.md)
+- [ws2812_out11_variations.bas](https://github.com/tomos2027/NEOJAM-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/examples/ws2812_out11_variations.bas)
+- [NEO.* / NEOSCROLL.* 詳細マニュアル](https://github.com/tomos2027/NEOJAM-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/docs/NEO_JA.md)
 
 このプログラムは、次の7パターンを自動で繰り返します。
 
@@ -529,7 +529,7 @@ WS.LED版からNEO版への変換では、次のことが分かりました。
 
 ## 参考リンク
 
-- [IchigoJam-RP2040Zero](https://github.com/tomos2027/IchigoJam-RP2040Zero)
-- [元の ws2812_out11_variations.bas](https://github.com/tomos2027/IchigoJam-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/examples/ws2812_out11_variations.bas)
-- [NEO.* / NEOSCROLL.* 詳細マニュアル](https://github.com/tomos2027/IchigoJam-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/docs/NEO_JA.md)
-- [IchigoJam-RP2040Zero ユーザーマニュアル](https://github.com/tomos2027/IchigoJam-RP2040Zero/blob/main/MANUAL_JA.md)
+- [NEOJAM-RP2040Zero](https://github.com/tomos2027/NEOJAM-RP2040Zero)
+- [元の ws2812_out11_variations.bas](https://github.com/tomos2027/NEOJAM-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/examples/ws2812_out11_variations.bas)
+- [NEO.* / NEOSCROLL.* 詳細マニュアル](https://github.com/tomos2027/NEOJAM-RP2040Zero/blob/adbd9cd46bc22c4ab5fb35d8b1e23be76bd7eb86/docs/NEO_JA.md)
+- [NEOJAM-RP2040Zero ユーザーマニュアル](https://github.com/tomos2027/NEOJAM-RP2040Zero/blob/main/MANUAL_JA.md)

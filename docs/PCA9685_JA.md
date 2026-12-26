@@ -1,6 +1,6 @@
 # PCA9685 詳細マニュアル (PCA9685.SETUP / SETFREQ / PWM)
 
-Waveshare RP2040-Zero版 IchigoJam (`IchigoJam-RP2040Zero-NTSC`) の
+Waveshare RP2040-Zero版 NEOJAM (`NEOJAM-RP2040Zero-NTSC`) の
 **PCA9685** (NXP製 I2C 16チャンネルPWM/サーボドライバ) 制御コマンドの
 詳細リファレンスです。
 

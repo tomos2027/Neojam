@@ -29,12 +29,12 @@
 | インストールするもの | **Dockerだけ** (コンパイラ・CMake・開発キットは不要) |
 | 依存ライブラリ | **自動で準備されます** (pico-sdk 2.3.1 + TinyUSBパッチ + pico-extras がイメージに同梱) |
 | コンパイル方法 | スクリプト1つ (`build-docker.sh` / `build-docker.bat`) |
-| 出力 | `build-docker/IchigoJam_RP2040Zero.uf2` (ホスト側フォルダに生成) |
+| 出力 | `build-docker/NEOJAM_RP2040Zero.uf2` (ホスト側フォルダに生成) |
 | 環境の再現性 | イメージに依存ライブラリのバージョンが固定されるため、誰がビルドしても同じ結果になります |
 
 ```
 docker build (初回のみ) ──→ ビルド環境イメージ完成
-docker run (スクリプト) ──→ コンパイル ──→ build-docker/IchigoJam_RP2040Zero.uf2
+docker run (スクリプト) ──→ コンパイル ──→ build-docker/NEOJAM_RP2040Zero.uf2
 ボードへコピー ──→ 完了
 ```
 
@@ -59,8 +59,8 @@ docker run (スクリプト) ──→ コンパイル ──→ build-docker/Ic
 ターミナル (Windowsはコマンドプロンプト/PowerShell) で:
 
 ```sh
-git clone https://github.com/tomos2027/IchigoJam-RP2040Zero.git
-cd IchigoJam-RP2040Zero
+git clone https://github.com/tomos2027/NEOJAM-compiler.git
+cd NEOJAM-compiler
 ```
 
 **pico-sdk / pico-extras の取得は不要です** (イメージに含まれます)。
@@ -105,10 +105,10 @@ build-docker.bat
 ### 成功の確認
 
 最後に次の表示が出て、**`build-docker` フォルダの中に
-`IchigoJam_RP2040Zero.uf2`** が作成されていれば成功です:
+`NEOJAM_RP2040Zero.uf2`** が作成されていれば成功です:
 
 ```
-[100%] Built target IchigoJam_RP2040Zero
+[100%] Built target NEOJAM_RP2040Zero
 ```
 
 > - 生成されるUF2はホスト側フォルダ (`build-docker/`) に作られるため、
@@ -122,7 +122,7 @@ build-docker.bat
 
 1. ボードの **BOOT ボタンを押しながら、RESET ボタンを押して離します**
 2. PCに **`RPI-RP2`** ドライブが現れます
-3. `build-docker/IchigoJam_RP2040Zero.uf2` をそのドライブへコピー
+3. `build-docker/NEOJAM_RP2040Zero.uf2` をそのドライブへコピー
 4. 自動的に再起動してファームウェアが起動します
    (内蔵LEDが緑色に1回点滅 → テレビにIchigoJam画面 → USBキーボードで入力可)
 
@@ -168,7 +168,7 @@ build-docker.bat
 | `permission denied while trying to connect...` (Linux) | dockerグループに未参加 | `sudo usermod -aG docker $USER` 実行後、ログインし直す (或いはコマンドの頭にsudo) |
 | イメージ作成時に `server certificate verification failed` 等 | ネットワーク/プロキシの証明書問題 | 会社・学校のプロキシ環境ではDocker Desktopのプロキシ設定や社内CAの登録が必要な場合があります |
 | コンパイル中に「パッチが適用されていません」系のエラー | イメージが古い | `docker build -t neojam-build .` を再実行してイメージを更新 |
-| `build-docker/IchigoJam_RP2040Zero.uf2` ができない | スクリプトの途中でエラー | 直前のエラーメッセージを確認 (上記の各項目も参照) |
+| `build-docker/NEOJAM_RP2040Zero.uf2` ができない | スクリプトの途中でエラー | 直前のエラーメッセージを確認 (上記の各項目も参照) |
 | 生成ファイルがroot所有になる (Linux) | `-u` オプション無しで実行した | 付属の `build-docker.sh` を使用 (ホストユーザで実行します) |
 | `RPI-RP2` ドライブが現れない | ケーブルが充電専用 / 手順未達 | [docs/BUILD_JA.md](BUILD_JA.md) §9 を参照 |
 | 磁気ディスク容量不足 | イメージは約1〜2GB使用します | `docker system df` で確認、不要なイメージは `docker image prune` で削除 |
