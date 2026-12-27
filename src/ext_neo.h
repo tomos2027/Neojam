@@ -589,6 +589,16 @@ static int ns_color_of(char c) {
     }
 }
 
+//PCG (0xE0-0xFF) をフォントRAM (Fontp=ntsc_fontram) へ即時反映
+//POKE直後にCHR/PRINT(フォント6)しても同一フレーム内で古いパターンを掴まないようにする
+//(init.hの60Hz ISR同期と同一内容のコピー。同じ値の書込みのため競合は無害)
+static void ns_pcg_sync(void) {
+    uint8_t* d = (uint8_t*)Fontp + 0xE0 * 8;
+    const uint8_t* s = screen_pcg;
+    int n = SIZE_PCG * 8;
+    while (n--) *d++ = *s++;
+}
+
 //IchigoJam 8x8フォントの1グリフ描画 (Fontp=ntsc_fontram、PCG 0xE0-0xFF含む)
 //1文字8x8、ビット0x80=左端、消灯ピクセルは透明 (ns_setpxでキャンバス外は無視)
 //パターンはテレビのPCG表示と同一: row0=セル最上段、y..y+7へ1:1で描く
@@ -917,6 +927,7 @@ S_INLINE void command_ns_chr() {
         command_error(ERR_ILLEGAL_ARGUMENT);
         return;
     }
+    ns_pcg_sync(); // POKE直後の同一フレームでも最新PCGを描画 (テレビと同一の見え方)
     ns_draw_ijglyph(x, y, code, color);
 }
 
@@ -972,6 +983,9 @@ S_INLINE void command_ns_print() {
     IJB_ERR_CHK();
     if (!ns_check_used()) {
         return;
+    }
+    if (ns_font == 5) {
+        ns_pcg_sync(); // POKE直後の同一フレームでも最新PCGを描画 (テレビと同一の見え方)
     }
     ns_draw_text(text, colors);
 }
