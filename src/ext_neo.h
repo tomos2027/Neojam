@@ -591,21 +591,16 @@ static int ns_color_of(char c) {
 
 //IchigoJam 8x8フォントの1グリフ描画 (Fontp=ntsc_fontram、PCG 0xE0-0xFF含む)
 //1文字8x8、ビット0x80=左端、消灯ピクセルは透明 (ns_setpxでキャンバス外は無視)
-//下ライン揃え: グリフ末尾の空白行分を下へオフセット (小文字など上の空きを下側に寄せる)
+//パターンはテレビのPCG表示と同一: row0=セル最上段、y..y+7へ1:1で描く
+//(下寄せオフセットは行わない。グリフ末尾の空白行はテレビと同様に空白のまま描画する)
 static void ns_draw_ijglyph(int x, int y, int code, uint16 c) {
     const uint8_t* g8 = Fontp + code * 8;
-    int bottom_pad = 0;
-    for (int row = 7; row >= 0; row--) {
-        if (g8[row]) break;
-        bottom_pad++;
-    }
-    if (bottom_pad > 8) bottom_pad = 8;
     for (int row = 0; row < 8; row++) {
         uint8_t bits = g8[row];
         if (!bits) continue;
         for (int col = 0; col < 8; col++) {
             if (bits & (0x80 >> col)) {
-                ns_setpx(x + col, y + row + bottom_pad, c);
+                ns_setpx(x + col, y + row, c);
             }
         }
     }
