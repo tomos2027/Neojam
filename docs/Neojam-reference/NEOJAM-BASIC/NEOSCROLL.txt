@@ -26,7 +26,7 @@ NEOSCROLL.DELETE
 
 [ 例 ]
 NEOSCROLL.SETUP 1,1,7,1
-NEOSCROLL.TEXT.POS 0,7
+NEOSCROLL.TEXT.POS 0,8
 NEOSCROLL.PRINT "HELLO","R"
 NEOSCROLL.SHOW 0,0
 
@@ -34,8 +34,9 @@ NEOSCROLL.SHOW 0,0
 キャンバス (最大 8192px) に描画し、SHOW で表示範囲を
 LED へ転送します。<devices>×8 × <lines>×8 px の表示
 (モジュール寸法 mw,mh で 5x5・4x4 等も指定可)。
-TEXT.POS は x=グリフ左端、y=ベースライン行 (文字の下端、
-y 下向き。8x8表示は y=7 推奨。フォント6のみ8x8セル上端指定)。
+TEXT.POS は x=グリフ左端、y=ベースライン行 (y 下向き。
+グリフの下端は y-1 行。8x8表示で最下段まで表示するには
+y=8 を指定。フォント6のみ8x8セル上端指定)。
 PRINT の <colors> は
 1 文字 1 色の色記号 (R=赤 G=緑 B=青 W=白 K=黒 等、
 省略部分は前回色を引継)。BRIGHTNESS の既定は 255。
@@ -53,4 +54,8 @@ TEXT.FONT 6 は IchigoJam 本体と同じ 8x8 フォントで、カナ・記号�
 NEOSCROLL.CHR <x>,<y>,<code>{,<color>} は文字コード指定で 1 文字
 描画します (code 0-255、color 省略時は白。常に IchigoJam 8x8
 フォントを使用し、TEXT.FONT の選択は変更しません)。
+パターンはテレビの PCG 表示と同一 (row 0 = セル最上段、
+1:1 描画)。PCG の定義アドレスは #700+(コード-0xE0)*8 で、
+POKE 直後の同一フレーム内描画では前のパターンになることが
+あります (確実には POKE 後に WAIT 1 を挟む)。
 詳細は docs/NEO_JA.md を参照して下さい。

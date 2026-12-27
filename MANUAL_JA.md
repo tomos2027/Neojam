@@ -635,12 +635,12 @@ NEXT
 |---|---|
 | `NEOSCROLL.SETUP dev,lines,port{,layout}{,w,h}{,flip}{,mw,mh}` | dev×mw × lines×mh pxの表示を設定 (合計2730px以内)。`layout` 0-5 (下表)、`w,h` はキャンバス寸法 (省略時=表示寸法)、`flip` 1=上下反転、`mw,mh` はモジュール寸法 (1-64px・縦横独立、省略時8x8) |
 | `NEOSCROLL.FILL COLOR{,x,y,w,h}` | キャンバス領域を塗潰し (省略時は全面) |
-| `NEOSCROLL.TEXT.POS x,y` | 描画カーソル (x=グリフ左端、**y=ベースライン行=文字の下端**。8x8表示は y=7 推奨。フォント6のみ8x8セル上端指定。Annexは左下原点なので注意) |
+| `NEOSCROLL.TEXT.POS x,y` | 描画カーソル (x=グリフ左端、**y=ベースライン行。グリフ下端は y-1 行**。8x8表示で最下段まで表示するには y=8。フォント6のみ8x8セル上端指定。Annexは左下原点なので注意。詳細は docs/NEO_JA.md §4.5) |
 | `NEOSCROLL.TEXT.FONT n` | 内蔵フォント 1-6 (1=5x7プロポーショナル、既定1、6=IchigoJam 8x8フォント・全256コード対応) |
 | `NEOSCROLL.TEXT.BRIGHTNESS b` | テキスト明るさ 0-255 (既定255) |
 | `NEOSCROLL.BRIGHTNESS b` | 全体明るさ 0-255 (既定255=等倍、SHOW時に適用) |
 | `NEOSCROLL.PRINT "text"{,"colors"}` | カーソル位置へテキスト描画。`colors` は1文字1色の色記号 (Annex互換、下表)。フォント6ではカナ等のコード#20-#FFも表示可 |
-| `NEOSCROLL.CHR x,y,code{,color}` | 座標(x,y)へ文字コードcode (0-255) の1文字を描画 (常にIchigoJam 8x8フォント、color省略時は白) |
+| `NEOSCROLL.CHR x,y,code{,color}` | 座標(x,y)へ文字コードcode (0-255) の1文字を描画 (常にIchigoJam 8x8フォント、テレビのPCG表示と同一の1:1描画、color省略時は白。PCG定義アドレスは #700+(コード-0xE0)*8、詳細は docs/NEO_JA.md §4.6a) |
 | `NEOSCROLL.SHOW x,y` | キャンバスの(x,y)を左上とする表示範囲をLEDへ転送 |
 | `NEOSCROLL.LIMITS x1{,x2}{,y1}{,y2}` | スクロール範囲 (窓オフセットの範囲。省略時は現状維持、SETUP時はキャンバス全域) |
 | `NEOSCROLL.SYNC` | スクロール位置を現在のMODEの始端へリセット |
@@ -661,7 +661,7 @@ NEXT
 ```bas
 NEOSCROLL.SETUP 1,1,7,1            ' 8x8をGP15へ、行ジグザグ配線
 NEOSCROLL.FILL 0
-NEOSCROLL.TEXT.POS 0,7
+NEOSCROLL.TEXT.POS 0,8             ' 最下段寄せ (グリフ下端=y-1行)
 NEOSCROLL.PRINT "ICHIGO","R"       ' 赤でICHIGO (フォント5x7)
 NEOSCROLL.SHOW 0,0
 ```
@@ -671,7 +671,7 @@ NEOSCROLL.SHOW 0,0
 ```bas
 10 NEOSCROLL.SETUP 2,1,7,1         ' 16x8表示
 20 NEOSCROLL.MODE 0                ' 右→左
-30 NEOSCROLL.TEXT.POS 0,7
+30 NEOSCROLL.TEXT.POS 0,8          ' 最下段寄せ
 40 NEOSCROLL.PRINT "HELLO ICHIGOKJAM!","Y"
 50 NEOSCROLL.SYNC
 60 A=NEOSCROLL.SCROLL              ' 1px左へ (始点に戻るとA=1)
