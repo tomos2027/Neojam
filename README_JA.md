@@ -7,6 +7,7 @@ IchigoJam BASIC 1.6.1 (4K版) の **Waveshare RP2040-Zero** (RP2040) 移植・**
 - 映像出力: **NTSCコンポジット** (GP3 + 75Ω + 560pF の外部回路 → テレビの映像入力へ)
 - キーボード: Type-CポートにUSBキーボードを直接接続 (ネイティブUSBホスト)
 - **多声PLAY (最大3声)**: AY-3-8910 (MSX互換) PSGエミュによる混合出力。声ごとの音量 `V0-15`、`SOUND reg,val` レジスタ直接操作に対応 (単声BEEP/PLAYは従来どおりクリーンなPWM方形波)
+- **`TALK` 音声合成**: [Koyori-TTS](https://github.com/yossy79/Koyori-TTS-Device)の日本語TTSコア内蔵。`TALK "ｺﾝﾆﾁﾜ"` でGP14の音声出力から読み上げ (かな/ローマ字、`^`アクセント、`?`疑問形対応、`TALK 1`〜`TALK 10` の定形文プリセット付き。詳細は docs/TALK_JA.md)
 - **NTSCカラーテキスト (テスト実装)**: `VIDEO 9` (32×24) / `VIDEO 10` (42×27) カラーモード + phyllosoma オリジナル16色 `COLOR f[,b[,c]]` / `COL f[,b[,c]]`、`ATTR x,y,a`、`PAL n,v` / `PAL n,r,g,b` / `PAL(n)` / `PAL RESET`。表示品質は今後調整予定です。
 - **SDカード**: [GivetakeJam_P](https://github.com/Canon-boy4/ichigojam-firm/tree/rp2350-16130) 準拠の**共有ピン方式** (GP6/7/8/10/11、SDON中は該当OUT/INポートをブロック)
 - **アスキー形式 `SAVE n,1` → `Pnnn.BAS` (UTF-8)** でPC連携可
@@ -75,8 +76,11 @@ PLAY "CDE","FGA"        … 2声
 PLAY "CDE","FGA","ABC"  … 3声 (AY-3-8910互換PSGエミュで混合出力)
 BEEP                    … 単声 (クリーンなPWM方形波)
 SOUND 0,228:SOUND 1,7:SOUND 7,254:SOUND 8,15   … MSX PSGレジスタ直接操作 (440Hz)
+TALK "ｺﾝﾆﾁﾜ^ﾊﾞﾝｸﾝ｡"     … 音声合成で読み上げ (Koyori-TTS、かな/ローマ字)
+TALK "KONNICHIHA"       … ローマ字でも読み上げ可 (TALK "OHAYOU GOZAIMASU" 等)
+TALK 1                  … 定形文プリセットを発話 (1〜10、移植元と同一文。TALK RND(10)+1 でランダム)
 ```
-※**音を聞くにはGP14 (側面パッド9) へのアンプ+スピーカー接続が必要です** (GND共通)。本体基板にスピーカーは実装されていません。
+※**音を聞くにはGP14 (側面パッド9) へのアンプ+スピーカー接続が必要です** (GND共通)。本体基板にスピーカーは実装されていません。BEEP/PLAY/SOUND/TALKはすべてGP14共用です。
 
 3声サンプル (スーパーマリオ風BGM) やMMLコマンド一覧は [MANUAL_JA.md](MANUAL_JA.md) の「7. サウンド」を参照してください。
 
@@ -113,7 +117,7 @@ cmake --build build
 | BASIC | IchigoJam BASIC 1.6.1 (4K版、配列[0..357]、標準 `WS.LED`/`NEO.*`/`NEOSCROLL.*`/`NEO.BRIGHTNESS`/`RGB()`/`PCA9685.*`/`MCP.*`/`DISTANCE()`) |
 | `VER()` / `VER(1)` | 16131 / 8 (RP2040) |
 | クロック | 157.5MHz (NTSC 525ライン/60.0716Hz駆動、VREG 1.20V) |
-| 音声 | BEEP/PLAY単声 (PWM方形波) + 多声最大3声 (AY-3-8910互換PSGエミュ) |
+| 音声 | BEEP/PLAY単声 (PWM方形波) + 多声最大3声 (AY-3-8910互換PSGエミュ) + TALK音声合成 (Koyori-TTS) |
 | 内部保存 | フラッシュ末尾に25本 (1本4096バイト) |
 | SD形式 | FAT32 (MBR/スーパーフロッピー)、8.3名、ルートのみ |
 
@@ -149,6 +153,7 @@ EXEC
 - Copyright 2014-2026 the IchigoJam authors. All rights reserved. MIT license. https://ichigojam.net/license
 - 4K版拡張 (プログラム領域4096バイト化、拡張配列、`IR.IN`、`ENV.IN`等) は [GivetakeJam_P](https://github.com/Canon-boy4/ichigojam-firm) 準拠 (MIT license)
 - SDカードドライバ (`src/sd_card.h`) は Canon-boy4氏 GivetakeJam_P (rp2350-16130, MIT) の実装をUTF-8対応に改変
+- TALK音声合成 (`src/kyr4/`、`src/tts.h`) は [Koyori-TTS-Device](https://github.com/yossy79/Koyori-TTS-Device) の合成コア kyr4_tiny を利用 (Apache-2.0)。音響モデルは **Koyori Model License 2.0** の対象のため、ファームウェアを配布する場合は同リポジトリの NOTICE.md / LICENSE-model.md を添付してください (Voice by Koyori-TTS (Koyori))
 - NTSC出力 (`src/video/ntscv`) は **独自実装 (MIT、営利利用可)**。公開規格 (NTSC/SMPTE 170M) とpico-sdkを根拠に新規記述したもの。
   信号生成のPWM+DMA手法の着想は @lovyan03氏、機能互換の参照元として KenKen氏 `rp2040_pwm_ntsc_textgraph` に感謝します (コード流用なし)。
   仕様書は `docs/ntsc_video_spec.md`、旧API互換層は `src/ntsc/ntsc_compat.h`

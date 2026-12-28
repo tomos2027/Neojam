@@ -15,6 +15,12 @@
 #define SOUND_PWM_WRAP 1023
 // オーディオ割り込み周期はpsg_emu.hのPSG_EMU_TIMER_US (18µs ≈ 55.6kHz) を使用
 
+// TALK (Koyori-TTS) のPWM設定: 250段階 / キャリア64kHz (Koyoriと同一)。
+// sysclk 157.5MHzのとき clkdiv = 157.5/16 = 9.84375 (8.8固定小数で誤差なし)
+#define TTS_PWM_TOP 250
+#define TTS_SILENCE (TTS_PWM_TOP / 2)
+#define TTS_SAMPLE_US 62   // 16kHz更新 (Koyori本家のTICK_US=62と同一、ピッチ+0.8%許容)
+
 static uint slice_num;
 static uint16 prev_tone = 0;
 static repeating_timer_t psg_emu_timer;
@@ -26,6 +32,14 @@ static repeating_timer_t psg_emu_timer;
 // ~15-20µs CPUを占有するため、同じcore0/同優先度だと音声ISRが遅延し
 // リピートタイマーがまとめて追いついて音が荒れる。core1なら完全に分離される。
 static bool __not_in_flash_func(psg_emu_timer_callback)(repeating_timer_t* rt);
+
+// ===== TALK (Koyori-TTS音声合成) =====
+// 実体はsrc/tts.h (sound.hより後にinclude)。core1の常駐ループで合成を進め、
+// 16kHz再生タイマ (本coreのPSGアラームプールに追加) がPWMレベルを出力する。
+// tts_active中はPSG/トーン側のPWM書込みを停止し、完了後にトーンモードへ復帰する。
+static bool tts_busy(void);
+static void tts_core1_init(alarm_pool_t* pool);
+static void tts_core1_poll(void);
 
 // ===== core1パーク機構 (フラッシュ書込SAVE/KBD用) =====
 // フラッシュ書込中はXIPが停止する。core1はXIPフラッシュ上のコードを
@@ -377,15 +391,21 @@ static void psg_audio_core1_entry(void) {
     // core1上でプールを作成 (このハードウェアアラームのIRQはcore1側で処理される)。
     // core0のデフォルトプールはアラーム3を使用中のため、未使用番号を自動取得する。
     // 最優先に設定: このcoreでは他に邪魔するものは無いが念のため。
-    alarm_pool_t* pool = alarm_pool_create_with_unused_hardware_alarm(1);
+    // スロット数2: PSG (55.6kHz) + TALK (Koyori-TTS 16kHz) の2タイマを常駐させる。
+    // (1にすると2個目の登録が静かに失敗し、TALKが無音+完了待ちハングになる)
+    alarm_pool_t* pool = alarm_pool_create_with_unused_hardware_alarm(2);
     if (pool) {
         psg_core1_alarm_irq = TIMER_IRQ_0 + alarm_pool_hardware_alarm_num(pool);
         irq_set_priority(psg_core1_alarm_irq, 0);
         // 常時走らせる常駐タイマー (多声OFF中はコールバックが何もしない)
         alarm_pool_add_repeating_timer_us(pool, -PSG_EMU_TIMER_US,
             psg_emu_timer_callback, NULL, &psg_emu_timer);
+        // TALK (Koyori-TTS) 用の16kHz再生タイマも同じプールへ常駐させる
+        tts_core1_init(pool);
     }
     for (;;) {
+        // TALK (Koyori-TTS): 合成要求を処理しPCMリングへ投入 (通常は即リターン)
+        tts_core1_poll();
         // フラッシュ書込 (SAVE/KBD) のコマンドをポーリング。
         // multicore_fifo_pop_timeout_us(0,...) は内部で WFE/アラームプールを使い、
         // core0 からの SEV を見落として永久に眠ることがあるため、SIO FIFO レジスタを直接見る。
@@ -445,6 +465,9 @@ bool __not_in_flash_func(psg_emu_timer_callback)(repeating_timer_t* rt) {
     if (!sound_multi_mode) {
         return true;
     }
+    if (tts_busy()) {
+        return true; // TALK発話中はPWMレベルの書込みをTTS側に任せる
+    }
     int8_t mixed = psg_emu_tick(); // -45..+45 (3ch × 音量±15、双極性混合)
     // 双極性をデューティへ: ×16で1声±240 (47%) ≈ 単声PWMの振幅に相当
     // 2声までフルスケール、3声同時ピークはクランプ (ソフトリミット)
@@ -503,6 +526,9 @@ void __not_in_flash_func(set_tone)() {
     if (sound_multi_mode) {
         return;
     }
+    if (tts_busy()) {
+        return; // TALK発話中はPWM設定をTTS側に任せる
+    }
     if (prev_tone != _g.psgtone) {
         if (_g.psgtone) {
             int freq = 60 * 261 / 2 / _g.psgtone;
@@ -522,6 +548,12 @@ void sound_reconfig() {
     // スリープ復帰/クロック変更後に音声出力パッド設定を再適用
     gpio_set_drive_strength(SOUND_PIN, GPIO_DRIVE_STRENGTH_12MA);
     gpio_set_slew_rate(SOUND_PIN, GPIO_SLEW_RATE_FAST);
+    if (tts_busy()) {
+        // TALK発話中: TTS用の設定 (wrap=249/キャリア64kHz) を再適用
+        pwm_set_clkdiv(slice_num, (float)clock_get_hz(clk_sys) / 16000000.0f);
+        pwm_set_wrap(slice_num, TTS_PWM_TOP - 1);
+        return;
+    }
     if (sound_multi_mode) {
         pwm_set_clkdiv(slice_num, 1); // デューティモード: キャリア = sysclk/1024
     } else {

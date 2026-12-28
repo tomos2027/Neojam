@@ -75,6 +75,8 @@
 #include "ext_mcp23017.h"
 // HC595 (74HC595シフトレジスタ) — basic.h後
 #include "ext_hc595.h"
+// TALK (Koyori-TTS音声合成) — basic.h後・sound.h後 (sound.hのフックから呼ばれる)
+#include "tts.h"
 // EXEC (BASIC→Thumbネイティブコンパイラ) — 全ての命令実装後・usr.h/init.h前
 #include "exec_compiler.h"
 #include "usr.h"

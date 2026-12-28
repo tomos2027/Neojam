@@ -39,6 +39,8 @@ add_executable(NEOJAM_RP2040Zero
 	src/video/ntscv_core.c
 	src/video/ntscv_palette.c
 	src/video/ntscv_render.c
+	# Koyori-TTS 合成コア (TALKコマンド、Apache-2.0 / Koyori Model License 2.0)
+	src/kyr4/kyr4_tiny.c
 )
 
 # WS.LED (WS2812B) / HC595 (74HC595) はPIOで波形を生成する
@@ -53,6 +55,15 @@ target_include_directories(NEOJAM_RP2040Zero PUBLIC
 	# Make sure TinyUSB can find tusb_config.h
 	${CMAKE_CURRENT_LIST_DIR}/src
 	${CMAKE_CURRENT_LIST_DIR}/src/ntsc
+	# Koyori-TTS 合成コア (kyr4/kyr4_tiny.h)
+	${CMAKE_CURRENT_LIST_DIR}/src/kyr4
+)
+
+# TALK (Koyori-TTS): OUT_SCALE=1 で 16kHz tick が -125..+124 を返す
+# (PWMレベル 0..249 = tick()+125、無音125。Koyori picoファームと同一設定)
+target_compile_definitions(NEOJAM_RP2040Zero PRIVATE
+	KYR4_TINY_OUT_SCALE=1
+	KYR4_TINY_MAX_PHONES=128
 )
 
 # pico-sdk / pico-extras はリポジトリ直下にcloneして使う (README参照)

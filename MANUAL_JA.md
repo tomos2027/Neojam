@@ -772,6 +772,87 @@ MCP.INIT register,value    ' 現在のBANK配置のレジスタへ直接書込�
 80 ?HEX$(MCP.IN(1))
 ```
 
+### 7.15 TALK — 音声合成 (Koyori-TTS)
+
+`TALK "かな文"` — [Koyori-TTS](https://github.com/yossy79/Koyori-TTS-Device)の合成コア (kyr4_tiny) をファーム内蔵し、**SOUNDと同じGP14の音声出力から日本語を読み上げます**。クラウド・辞書不要、合成は本体内部で完結します。詳細は [docs/TALK_JA.md](docs/TALK_JA.md) を参照してください。
+
+```bas
+TALK "ｺﾝﾆﾁﾜ"                    ' こんにちは (半角カナ)
+TALK "KONNICHIHA"               ' ローマ字でも可
+TALK "ｺﾝﾆﾁﾜ^ﾊﾞﾝｸﾝ｡"             ' ^=アクセント核、｡=休止
+TALK "ｵﾊﾖｰ|ｺﾞｻﾞｲﾏｽ?"            ' |=アクセント句区切り、?=疑問形 (語尾上昇)
+10 TALK "ﾏｲﾞﾂｲﾁｼﾞｭｳﾖｼﾞｭｳﾌﾝﾃﾞｽ":TALK "ﾖﾛｼｸｵﾈｶﾞｲｼﾏｽ"
+```
+
+#### 定形文プリセット (TALK 1〜10)
+
+移植元 [Koyori-TTS-Device](https://github.com/yossy79/Koyori-TTS-Device) と同じ定形文を番号で発話できます。数値式も使えるためループやランダム再生に便利です。
+
+```bas
+TALK 1                 ' 「こんにちわ、こよりぴこです。」 (Koyoriデバイスと同一文)
+TALK 10                ' 「カタカナでも、よめます。」
+10 FOR I=1 TO 10:TALK I:NEXT       ' 10文を順にすべて発話
+20 TALK RND(10)+1      ' ランダムに1文発話
+```
+
+| 番号 | 文 |
+|---|---|
+| 1 | こんにちわ、こよりぴこです。 |
+| 2 | あおいうみを、ゆっくりながめていました。 |
+| 3 | あした、あめがふるの？ |
+| 4 | きょうは、いいてんきですね。 |
+| 5 | くつしたと、しんぶんし。 |
+| 6 | ふぁいるを、ひらけません。 |
+| 7 | わたしのこえわ、たったの946バイトです。 |
+| 8 | なんでもきいてください、かんたんなおはなしなら、いっぱいできます。 |
+| 9 | えーっと、うーん。 |
+| 10 | カタカナでも、よめます。 |
+
+- 範囲外の番号 (0や11以上) は `TTS error` 表示で無音になります
+- 文は`src/tts.h`の`tts_presets[]`で変更できます (入力形式は上の表どおり、UTF-8)
+
+#### 入力文法
+
+| 表記 | 意味 |
+|---|---|
+| 半角カナ (ｱ-ﾝ) / ひらがな / カタカナ / ローマ字 | そのまま読み上げ (半角カナは自動でかな変換) |
+| `^` | 直前のモーラを**アクセント核**に (`ｺ^ﾝ` なら「コ」が高い)。**ローマ字では音節 (モーラ) の直後に置く** (`KON^NICHIHA`、`WO^RUDO` は可。子音と母音の間は不可: `WOR^LD` はNG → `WO^RUDO` と書く) |
+| `|` または空白 | アクセント句の区切り (休止なし) |
+| `｡` `､` `,` `.` `!` | 休止 (文の切れ目) |
+| `?` | 疑問形 (直前の句を語尾上昇) |
+| `-` または `ｰ` | 長音 (直前の母音を伸ばす) |
+| ↓ (UTF-8の.BASからLOAD) | `^` と同じ (アクセント核) |
+
+- 文字列リテラル1個のみ (`TALK S` のような文字列変数は非対応)
+- **漢字・数字は読めません** (読めない文字を含むと `TTS error` 表示)。数値は `STR$()` もかな変換もできないため、かな文として記述してください
+- 1回の発話は音素128個 (約60モーラ、`ｶﾞ`等の濁点は2音素) まで。超過は `TTS error`
+- モーラ数の目安: 「こんにちは」=5モーラ、「ようこそいらっしゃいませ」=12モーラ
+
+#### 動作の仕様
+
+- **発話が終わるまで次の文を実行しません** (完了待ち)。長い文はそれだけ止まります
+- 発話中に **ESCキーで中断**できます (Break表示は文終了後)
+- 実行開始時に **PLAY (MML)・BEEP・SOUNDを停止**し、GP14のPWMをTTSモード (250段階/キャリア64kHz/16kHz更新) に切り替えます。終了後は自動で元のモードへ復帰します
+- 発話の開始・終了には**約16msのフェードイン/フェードアウト**を入れ、アンプ等でのプツ音 (ポップノイズ) を抑制しています
+- 音量は**小振幅ブースト+ピーク圧縮** (ソフトリミッタ) で通常より約5dB大きくしています。パラメータは `src/tts.h` の `TTS_CMP_GAIN` (小振幅ゲイン) / `TTS_CMP_KNEE` (圧縮開始振幅) で調整可
+- 音声出力は **BEEP/PLAYと共用 (GP14)** です。§7.5のアンプ+スピーカー接続がそのまま使えます
+- ピッチはKoyori-TTS Pico版と同一条件 (16kHzタイマ=62µs) のため、同じ声・同じ読み上げになります
+- SAVE/KBD (フラッシュ書込み) 中は合成を進められませんが、TALKの完了待ちと重なることはありません
+- `EXEC` 実行時はTALK文ごとインタプリタへ委任されます (他の未対応文と同じ)
+
+#### プログラム例
+
+```bas
+10 CLV
+20 TALK "ｺﾝﾆﾁﾜ^|ｼﾂﾓﾝｦ|ｳｹｹﾂｹﾏｼﾀ｡"
+30 INPUT "NUM?",N
+40 TALK "ｱﾅﾀ^ﾉ|ｷｮｳ^ﾉ|ｳﾝｾｲ^ﾊ|"
+50 IF N%3=0 TALK "ﾀｲｼｭｳ^ｷﾎﾞｳ!｡"
+60 IF N%3=1 TALK "ｺﾞｴﾝｺｰ^ｼﾞｭﾝﾋﾞｮｳ!｡"
+70 IF N%3=2 TALK "ｵﾆｷﾞﾘ^ｼﾃｲﾏｽ!｡"
+RUN
+```
+
 ## 8. トラブルシューティング
 
 | 症状 | 原因と対処 |
@@ -821,7 +902,7 @@ cmake --build build
 | CPUクロック | 157.5MHz (NTSC 525ライン/60.0716Hz駆動、VREG 1.20V) |
 | 映像 | NTSCコンポジット、32×24文字 |
 | 入力 | USBキーボード (Type-C)、UART、IN1-4/BTN |
-| 音声 | BEEP/PLAY単声 (PWM方形波) + 多声最大3声 (AY-3-8910互換PSGエミュ、約56kHz混合出力) |
+| 音声 | BEEP/PLAY単声 (PWM方形波) + 多声最大3声 (AY-3-8910互換PSGエミュ、約56kHz混合出力) + TALK音声合成 (Koyori-TTS、GP14共用) |
 | 保存 | 内蔵25本 + EEPROM 32本 + SD 100本 |
 | SD方式 | GivetakeJam_P準拠の共有ピン方式 (GP6/7/8/10/11) |
 
@@ -830,6 +911,7 @@ cmake --build build
 - Copyright 2014-2026 the IchigoJam authors. All rights reserved. MIT license. https://ichigojam.net/license
 - 4K版拡張は [GivetakeJam_P](https://github.com/Canon-boy4/ichigojam-firm) (Canon-boy4氏) 準拠 (MIT license)
 - SDカードドライバ (`src/sd_card.h`) は Canon-boy4氏 GivetakeJam_P (rp2350-16130) の改変版 (MIT license)
+- TALK音声合成 (`src/kyr4/`、`src/tts.h`) は [Koyori-TTS-Device](https://github.com/yossy79/Koyori-TTS-Device) の合成コア kyr4_tiny を利用 (Apache-2.0)。音響モデルは **Koyori Model License 2.0** の対象です。ファームウェアを配布する場合は [Koyori-TTS-Device の NOTICE.md / LICENSE-model.md](https://github.com/yossy79/Koyori-TTS-Device) を添付してください (Voice by Koyori-TTS (Koyori))
 - NTSC出力 (`src/video/ntscv`) は**独自実装 (MIT、営利利用可)**。公開規格 (NTSC/SMPTE 170M) とpico-sdkを根拠に新規記述。信号生成のPWM+DMA手法の着想は @lovyan03氏、機能互換の参照元として KenKen氏 `rp2040_pwm_ntsc_textgraph` に感謝します (コード流用なし)。仕様書: `docs/ntsc_video_spec.md`
 - **IchigoJamは株式会社jig.jpの登録商標**です。Raspberry Pi はRaspberry Pi財団の登録商標です
 - 本ファームウェアの利用には[IchigoJamロイヤリティフリープログラム利用規約](https://ichigojam.net/ichigojam-license.pdf)に同意の上で行ってください。第三者への配布にはライセンスが必要です: https://pcn.club/sp/ijp/

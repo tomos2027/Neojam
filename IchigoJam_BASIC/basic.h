@@ -430,6 +430,7 @@ S_INLINE void command_draw();
 S_INLINE void command_at();
 S_INLINE void command_ok();
 S_INLINE void command_exec(); // EXEC: BASICプログラムのネイティブコンパイル&実行 (exec_compiler.h)
+S_INLINE void command_talk(); // TALK "かな文" (Koyori-TTS音声合成で発話、src/tts.h)
 
 S_INLINE void command_lcd();
 //#ifndef NO_KBD_COMMAND
@@ -765,6 +766,7 @@ int basic_execute(char* commandline) {
 			case TOKEN_MCP_OUT:	command_mcp_out();							break; // MCP.OUT port,value
 			case TOKEN_MCP_INIT: command_mcp_init();						break; // MCP.INIT register,value
 			case TOKEN_EXEC:	command_exec();								break; // EXEC: ネイティブコンパイル&実行
+			case TOKEN_TALK:	command_talk();								break; // TALK "かな文" (Koyori-TTS音声合成)
 			case TOKEN_NSCROLL_SCROLL: command_ns_scroll(0);				break; // NEOSCROLL.SCROLL (コマンド兼関数)
 			case TOKEN_NSCROLL_OSCILLATE: command_ns_scroll(1);				break; // NEOSCROLL.OSCILLATE (コマンド兼関数)
 			default:
