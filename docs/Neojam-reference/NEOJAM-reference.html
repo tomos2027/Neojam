@@ -196,8 +196,10 @@ a {
 <tr><td>ATTR 数1,数2,数3 / アトリビュート</td><td>座標(数1,数2)のセルの色属性を設定する（数3=下位4bit前景色/上位4bit背景色）</td><td>ATTR 0,0,17</td></tr>
 <tr><td>ATTR(数1,数2) / アトリビュート</td><td>座標(数1,数2)のセルの色属性 (下位4bit前景色/上位4bit背景色) を返す</td><td>?ATTR(0,0)</td></tr>
 
-<tr class="sec"><th colspan="3">NEOJAM拡張 — サウンド (AY-3-8910互換3声PSG・GP14出力)</th></tr>
+<tr class="sec"><th colspan="3">NEOJAM拡張 — サウンド/音声合成 (AY-3-8910互換3声PSG・Koyori-TTS・GP14出力)</th></tr>
 <tr><td>SOUND 数1{,数2} / サウンド</td><td>PSGレジスタ (R0-R13) を直接操作する（AY-3-8910互換、最大3声。実行すると多声PSGモードへ移行。BEEP/単声PLAYはPWMトーンへ戻る。R0/R1=chA周波数、R2/R3=chB、R4/R5=chC、R6=ノイズ周期、R7=ミキサ、R8-10=chA-C音量、R11/R12=エンベロープ周期、R13=エンベロープ形状）</td><td>SOUND 8,15</td></tr>
+<tr><td>TALK {"かな文"|式} / トーク</td><td>日本語を音声合成 (Koyori-TTS内蔵) で読み上げる（GP14出力 ※アンプ+スピーカーが必要。完了まで次の文を実行しない、ESCで中断。発話中はPLAY/BEEP/SOUNDを停止し終了後自動復帰、前後約16msのフェード付き）。文字列は半角カナ/ひらがな/カタカナ/ローマ字で指定（^：アクセント核 (ローマ字は音節の直後に置く KON^NICHIHA)、|・空白：句区切り、｡､/,/./!：休止、?：疑問形、ｰ/-：長音、濁点は自動結合。漢字・数字は読めない、音素128個=約60モーラまで、超過や読めない文字はTTS error。空文字列は無音で即復帰）</td><td>TALK "ｺﾝﾆﾁﾜ^ﾊﾞﾝｸﾝ｡"</td></tr>
+<tr><td>TALK 式 / トーク (プリセット)</td><td>定形文プリセットの番号 (1-10) を発話する（移植元Koyori-TTS-Deviceと同一文。1=こんにちわ、こよりぴこです。…10=カタカナでも、よめます。数値式のため FOR I=1 TO 10:TALK I:NEXT で全文連続発話、TALK RND(10)+1 でランダム発話も可。範囲外はTTS error）</td><td>TALK RND(10)+1</td></tr>
 
 <tr class="sec"><th colspan="3">NEOJAM拡張 — WS2812B LED / NEO・NEOSCROLL / 赤外線</th></tr>
 <tr><td>WS.LED 数1{,数2} / ダブリュー・エス・エル・イー・ディー</td><td>IchigoJam標準仕様でWS2812Bを光らせる（数1=LED数、数2=繰り返し回数、省略可。出力はOUT1=GP8固定。色データは配列の先頭から緑赤青 (GRB) の順 ([0]=G/[1]=R/[2]=B、2個目は[3]-[5]…)。リピートはリセットなし連続送信でテープ長分タイル状に繰り返す。PIO送信のため長いLEDテープでも表示やUSBキーボードが乱れない。最大119個 (配列[0]-[357])。SDON中はGP8がSD MISOと共有されるため送信をブロック</td><td>[1]=40:WS.LED 8</td></tr>
@@ -255,6 +257,7 @@ NEO.SETUP 0,1:NEO.PIXEL 0,40,0,0 … 内蔵WS2812 (GP16) を赤点灯<br>
 NEO.SETUP 7,64:NEO.BRIGHTNESS 32:NEO.PIXEL 0,255,0,0 … GP15の64個テープの先頭を約1/8輝度で赤点灯<br>
 VIDEO 10:COLOR 6,0:?"HELLO" … 42x27カラー表示で黄色の文字<br>
 PLAY "O4CDEFGAB" … 1声演奏 (GP14→アンプ+スピーカーが必要)<br>
+TALK "ｺﾝﾆﾁﾜ^ﾊﾞﾝｸﾝ｡" … 日本語音声合成で読み上げ (GP14→アンプ+スピーカーが必要)<br>
 SDON … SDカード (FAT32) をマウントし SAVE 200 等が可能になる
 </div>
 
@@ -281,7 +284,7 @@ SDON … SDカード (FAT32) をマウントし SAVE 200 等が可能になる
 <tr><td>IN3 (=OUT10=NEOポート10)</td><td>GP6</td><td>SD CS (SDON中はブロック)</td></tr>
 <tr><td>IN4 (=OUT11=NEOポート11)</td><td>GP7</td><td>SDカード検出 (SDON中はブロック)。IN()では読めない</td></tr>
 <tr><td>BTN (IN9)</td><td>GP28</td><td>ADC2 (ANA(0)/ANA(9))</td></tr>
-<tr><td>サウンド</td><td>GP14</td><td>BEEP/PLAY/SOUND出力 (アンプ+スピーカー接続)</td></tr>
+<tr><td>サウンド</td><td>GP14</td><td>BEEP/PLAY/SOUND/TALK出力 (アンプ+スピーカー接続)</td></tr>
 <tr><td>外部WS2812 (NEOポート7)</td><td>GP15</td><td>WS2812Bデータ出力</td></tr>
 <tr><td>内蔵WS2812 (LED/NEOポート0)</td><td>GP16</td><td>基板実装・起動時緑1回点滅/エラー時赤高速点滅と共用</td></tr>
 <tr><td>NTSC映像</td><td>GP3</td><td>75Ω+560pF回路経由でテレビ映像入力へ</td></tr>

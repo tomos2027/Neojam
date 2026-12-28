@@ -14,6 +14,7 @@ IchigoJam BASIC 1.6.1 (4K版) ベースです。
   - ユーザーマニュアル: MANUAL_JA.md
   - NEO.*/NEOSCROLL.* 詳細リファレンス: docs/NEO_JA.md
   - MCP23017 (MCP.*) 詳細リファレンス: docs/MCP23017_JA.md
+  - TALK 音声合成 (Koyori-TTS) 詳細リファレンス: docs/TALK_JA.md
   - NTSC映像信号仕様: docs/ntsc_video_spec.md
 
 元となったリファレンス:

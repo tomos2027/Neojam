@@ -171,3 +171,14 @@ EXEC版 (NEOJAM-compiler)
 - 式・制御構文・I/O系命令はネイティブコード化、未対応文はインタプリタへ1文委任
 - ESC/STOPでの中断とCONT再開、コンパイルエラーの行番号表示に対応
 - 実装: src/exec_compiler.h / ホスト検証テスト: tests/host_test/
+
+TALK版 (NEOJAM-compiler)
+- TALK コマンドを追加 (Koyori-TTS音声合成コア kyr4_tiny をファーム内蔵、GP14から発話)
+- TALK "かな文": 半角カナ/ひらがな/カタカナ/ローマ字、^アクセント核、|句区切り、
+  ?疑問形、長音に対応。漢字・数字は読めない。音素128個 (約60モーラ) まで
+- TALK 式: 定形文プリセット 1-10 (移植元 Koyori-TTS-Device と同一文) を発話
+  (数値式対応: FOR I=1 TO 10:TALK I:NEXT / TALK RND(10)+1)
+- 発話完了までブロック (ESCで中断)。発話中はPLAY/BEEP/SOUND停止、終了後自動復帰
+- PWM TTSモード (250段階/キャリア64kHz/16kHz更新) + 約16msフェード (プツ音抑制)
+- ソフトリミッタ (小振幅2倍+ピーク圧縮) で実測+5.1dB
+- 実装: src/tts.h / src/kyr4/ / 詳細リファレンス: docs/TALK_JA.md
