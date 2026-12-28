@@ -171,6 +171,7 @@ EXEC版 (NEOJAM-compiler)
 - 式・制御構文・I/O系命令はネイティブコード化、未対応文はインタプリタへ1文委任
 - ESC/STOPでの中断とCONT再開、コンパイルエラーの行番号表示に対応
 - 実装: src/exec_compiler.h / ホスト検証テスト: tests/host_test/
+- 詳細仕様: docs/EXEC_SPEC_JA.md (NEOJAM-BASIC/EXEC.txt・リファレンスHTMLにも収録)
 
 TALK版 (NEOJAM-compiler)
 - TALK コマンドを追加 (Koyori-TTS音声合成コア kyr4_tiny をファーム内蔵、GP14から発話)
