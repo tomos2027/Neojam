@@ -191,6 +191,19 @@ static inline bool find_key_in_report(hid_keyboard_report_t const* report, uint8
 
 void toggle_kana_mode() {
     key_flg.kana = !key_flg.kana;
+    key_flg.kana_dir = 0; // ローマ字変換スタイル
+    _g.key_kana_buf_0 = _g.key_kana_buf_1 = 0;
+}
+
+// かなモードを指定スタイルでON/OFFする (dir: 1=JIS印字どおり直接入力, 0=ローマ字変換)。
+// 同じスタイルで押されたら解除、異なるスタイルのかなモード中なら入力スタイルを切替えて継続。
+static void toggle_kana_style(int dir) {
+    if (key_flg.kana && key_flg.kana_dir == dir) {
+        key_flg.kana = 0;
+    } else {
+        key_flg.kana = 1;
+        key_flg.kana_dir = dir;
+    }
     _g.key_kana_buf_0 = _g.key_kana_buf_1 = 0;
 }
 
@@ -231,9 +244,13 @@ static void process_kbd_report(hid_keyboard_report_t const* report) {
                 uint8_t ch = 0;
                 if (keycode >= 128) {
                     if (keycode == UNDBAR) {
-                        ch = '_';
+                        if (key_flg.kana && key_flg.kana_dir) {
+                            ch = 0xDB; // ろキー → ろ (JISかな直接入力)
+                        } else {
+                            ch = '_';
+                        }
                     } else if (keycode == JAKANA) {
-                        toggle_kana_mode();
+                        toggle_kana_style(1); // かなキー: JIS印字どおり直接入力
                     } else if (keycode == YENPIPE) {
                         ch = is_shift ? '|' : '\\';
                     }
@@ -242,7 +259,7 @@ static void process_kbd_report(hid_keyboard_report_t const* report) {
                 }
 
                 if (is_ctrl && ch == ' ') {
-                    toggle_kana_mode();
+                    toggle_kana_style(0); // Ctrl+Space: ローマ字変換
                 } else if (ch == 0) {
                     if (keycode == 0x48) {//Pause/BreakはF12と同じ動作にする
                         keycode = 0x45;
@@ -261,7 +278,16 @@ static void process_kbd_report(hid_keyboard_report_t const* report) {
                         }
                     }
                     if (key_flg.kana) {
-                        ch = romajikana_input(ch);
+                        if (key_flg.kana_dir) {
+                            // JIS印字どおり直接入力: 生キーコード+Shiftでかなコードを引く
+                            // (未割当キーはASCIIのまま素通し)
+                            uint8_t k = keycode_to_jiskana[keycode][is_shift ? 1 : 0];
+                            if (k) {
+                                ch = k;
+                            }
+                        } else {
+                            ch = romajikana_input(ch);
+                        }
                     }
                     if (ch == ESC) {
                         _g.key_flg_esc = 1;
@@ -278,7 +304,7 @@ static void process_kbd_report(hid_keyboard_report_t const* report) {
 
     if (no_keycode) {
         if (is_ctrl && is_shift) {
-            toggle_kana_mode();
+            toggle_kana_style(0); // ローマ字変換スタイルでトグル (従来動作)
         }
         if (is_ctrl && is_alt) {
             key_flg.insert = !key_flg.insert;

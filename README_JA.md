@@ -6,6 +6,7 @@ IchigoJam BASIC 1.6.1 (4K版) の **Waveshare RP2040-Zero** (RP2040) 移植・**
 
 - 映像出力: **NTSCコンポジット** (GP3 + 75Ω + 560pF の外部回路 → テレビの映像入力へ)
 - キーボード: Type-CポートにUSBキーボードを直接接続 (ネイティブUSBホスト)
+- **JISかな直接入力**: JISキーボードのかなキーで印字どおりのかな入力 (Windows かな入力と同じ配列。Q=た、Shift+3=ぁ、@=゛ 等) + 従来のローマ字変換 (Ctrl+Space)。詳細は docs/KANA_JA.md
 - **多声PLAY (最大3声)**: AY-3-8910 (MSX互換) PSGエミュによる混合出力。声ごとの音量 `V0-15`、`SOUND reg,val` レジスタ直接操作に対応 (単声BEEP/PLAYは従来どおりクリーンなPWM方形波)
 - **`TALK` 音声合成**: [Koyori-TTS](https://github.com/yossy79/Koyori-TTS-Device)の日本語TTSコア内蔵。`TALK "ｺﾝﾆﾁﾜ"` でGP14の音声出力から読み上げ (かな/ローマ字、`^`アクセント、`?`疑問形対応、`TALK 1`〜`TALK 10` の定形文プリセット付き。詳細は docs/TALK_JA.md)
 - **NTSCカラーテキスト (テスト実装)**: `VIDEO 9` (32×24) / `VIDEO 10` (42×27) カラーモード + phyllosoma オリジナル16色 `COLOR f[,b[,c]]` / `COL f[,b[,c]]`、`ATTR x,y,a`、`PAL n,v` / `PAL n,r,g,b` / `PAL(n)` / `PAL RESET`。表示品質は今後調整予定です。

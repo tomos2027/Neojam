@@ -183,3 +183,14 @@ TALK版 (NEOJAM-compiler)
 - PWM TTSモード (250段階/キャリア64kHz/16kHz更新) + 約16msフェード (プツ音抑制)
 - ソフトリミッタ (小振幅2倍+ピーク圧縮) で実測+5.1dB
 - 実装: src/tts.h / src/kyr4/ / 詳細リファレンス: docs/TALK_JA.md
+
+かな直接入力版 (NEOJAM-compiler)
+- JISキーボードのかなキーで印字どおりのかな直接入力に対応
+  (Windows かな入力と同じ配列: Q=た、A=ち、1=ぬ…、Shift+3=ぁ、
+  Shift+Z=っ、@=゛、[=゜、Shift+,=、 等。ろキー対応)
+- Ctrl+Space は従来どおりのローマ字変換。かなモード中に別スタイルの
+  キー (かなキー/Ctrl+Space) で入力スタイルを切替、同スタイルで解除
+- 濁点 (゛)・半濁点 (゜) は直前のかなに付与 (TALK は自動結合して発音)
+- 入力・表示は半角カタカナ (本体フォントにひらがなグリフなし)
+- 実装: src/keyboard.h (keycode_to_jiskana) / src/hid_app.c /
+  IchigoJam_BASIC/screen.h (key_flg.kana_dir) / 詳細: docs/KANA_JA.md

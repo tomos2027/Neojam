@@ -164,6 +164,7 @@ struct keyflg_def { // 15bit: key 13bit + err 2bit
 	unsigned char insert:1; // 1.0.2b2 1 -> 0 insert:0: update:1
 	char bkinsert:1; // 1.3b4
 	char kana:1;
+	char kana_dir:1; // かな入力スタイル: 0=ローマ字変換 / 1=JIS印字どおり直接入力
 //	char esc:1; // 1.3b4 // 容量増加した
 //	char lcd_init:1; // 1.3b4 // 容量増加した
 //	char display_mode:1; // 1.3b4 容量増加した
@@ -749,6 +750,7 @@ static void screen_putc(char c) {
 		_g.screen_insertmode = bk;
 	} else if (c == 15) {
 		key_flg.kana = !key_flg.kana;
+		key_flg.kana_dir = 0; // CHR$(15)はローマ字変換スタイル (IchigoJam標準)
 	} else if (c == 17) { // 上書き <-> 挿入モード
 		key_flg.insert = !key_flg.insert;
 	} else if (c == 21) { // == 0x15 // LOCATE or SCROLL

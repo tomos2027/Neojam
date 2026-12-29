@@ -6,6 +6,7 @@ A port of IchigoJam BASIC 1.6.1 (4K version) for the **Waveshare RP2040-Zero** b
 
 - Video: NTSC composite (GP3 + 75Ω + 560pF external circuit)
 - Keyboard: USB keyboard on the Type-C port (native USB host)
+- **JIS kana direct input**: type the kana printed on JIS keyboards directly (かなキー, same layout as Windows kana input: Q=た, Shift+3=ぁ, @=゛ …), or romaji-to-kana conversion via Ctrl+Space (details in docs/KANA_JA.md, Japanese)
 - **Multi-voice PLAY (up to 3 voices)** via AY-3-8910 (MSX-compatible) PSG emulation, with per-voice `V0-15` volume and `SOUND reg,val` register access (single-voice BEEP/PLAY stays clean hardware PWM)
 - **`TALK` speech synthesis**: embedded Japanese TTS core from [Koyori-TTS](https://github.com/yossy79/Koyori-TTS-Device) — `TALK "ｺﾝﾆﾁﾜ"` speaks through the GP14 audio output (kana/romaji, `^` accent, `?` question intonation, plus preset sentences `TALK 1`…`TALK 10`; details in docs/TALK_JA.md, Japanese)
 - **NTSC color text (test/development)**: `VIDEO 9` (32×24) / `VIDEO 10` (42×27) color modes with phyllosoma original 16-color `COLOR f[,b[,c]]` / `COL f[,b[,c]]`, `ATTR x,y,a`, `PAL n,v` / `PAL n,r,g,b` / `PAL(n)` / `PAL RESET`. Display quality is still being tuned.

@@ -246,7 +246,7 @@ a {
 
 <tr class="sec"><th colspan="3">NEOJAM拡張 — その他</th></tr>
 <tr><td>EXEC / エグゼキュート</td><td>現在のプログラム全体をCortex-M0+向けARM Thumbネイティブコードにコンパイルして即座に高速実行する（直接モード専用。代入・IF/FOR/NEXT/GOTO/GOSUB/RETURN・OUT/POKE/WAIT/LED/LC/ATTR/PWM/COPY/SCROLL・CLS等、PRINT (?)、INPUT/BEEP/CONT、主要関数 (PEEK/RND/BTN/TICK/USR/SIN/COS/ANA/LEN等) がネイティブ化。未対応文 (PLAY/DRAW/NEO.*/TALK/SAVE/拡張命令等) は実行時に1文ずつインタプリタへ委任されるためほとんどのプログラムがそのまま動く。文字列リテラル代入はPEEK(S+n)がRUNと同一。FORのTO/STEPはFOR実行時に1回だけ評価 (インタプリタはNEXTごとに再評価)。ESC/STOP中断とCONT再開可、コンパイルエラーは行番号付き表示。詳細はdocs/EXEC_SPEC_JA.md）</td><td>EXEC</td></tr>
-<tr><td>KBD 数 / キーボード</td><td>USBキーボードの配列を切り替える（0=英語 (US) 配列、1=日本語 (JIS) 配列。設定はflashに保存され再起動後も維持。KBD 1 では「変換」キー (Ctrl+Space) でローマ字かな入力モード）</td><td>KBD 1</td></tr>
+<tr><td>KBD 数 / キーボード</td><td>USBキーボードの配列を切り替える（0=英語 (US) 配列、1=日本語 (JIS) 配列。設定はflashに保存され再起動後も維持）。かな入力モードは2種類: かなキー=JIS印字どおり直接入力 (Windowsかな入力と同じ配列。Q=た、Shift+3=ぁ、Shift+Z=っ、@=゛、Shift+,=、 等) / Ctrl+Space=ローマ字変換。モード中に別スタイルのキーで切替、同スタイルで解除。濁点゜は直前のかなに付与 (TALKは自動結合)。半角カタカナで入力・表示</td><td>KBD 1</td></tr>
 <tr><td>DAC 数1,数2 / ディー・エー・シー</td><td>本機では未実装（何もしない、互換用のダミー命令）</td><td>DAC 0,0</td></tr>
 <tr><td>SWITCH / スイッチ</td><td>本機では無効（NTSCコンポジット出力専用のため。予約語としてのみ残存。F10に割当てられているが効果なし）</td><td>SWITCH</td></tr>
 </table>
